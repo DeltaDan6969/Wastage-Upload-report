@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Floorlight · Upload wastage report</title>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="dot"></span>Floorlight</div>
+  <div class="who" id="who" hidden>
+    <span id="whoText"></span>
+    <button type="button" class="link" id="signOut">Sign out</button>
+  </div>
+</header>
+
+<main>
+  <!-- Sign in -->
+  <section class="card" id="signInCard" hidden>
+    <h1>Upload a wastage report</h1>
+    <p class="muted">Sign in with your Floorlight login: the store's email and password, or your own if you have one.</p>
+    <form id="signInForm" autocomplete="on">
+      <label>Email<input type="email" id="email" autocomplete="username" required></label>
+      <label>Password<input type="password" id="password" autocomplete="current-password" required></label>
+      <p class="error" id="signInError" hidden></p>
+      <button type="submit" class="primary" id="signInBtn">Sign in</button>
+    </form>
+  </section>
+
+  <!-- Pick a store (only when the login has more than one) -->
+  <section class="card" id="storeCard" hidden>
+    <h1>Which store?</h1>
+    <div id="storeList" class="list"></div>
+  </section>
+
+  <!-- Upload -->
+  <section class="card" id="uploadCard" hidden>
+    <h1 id="storeName">Upload a wastage report</h1>
+    <p class="muted" id="lastUpload"></p>
+
+    <label id="nameRow" hidden>Your name <span class="muted">(so managers know who sent it)</span>
+      <input type="text" id="whoName" maxlength="60" autocomplete="name">
+    </label>
+
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose the report PDF">
+      <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+      <div class="drop-icon">⬆</div>
+      <div class="drop-title">Drop the report here, or tap to choose it</div>
+      <div class="muted small">Stock Adjustments &amp; Wastage Detail Report (PDF)</div>
+    </div>
+
+    <div id="progress" hidden>
+      <div class="progress-label" id="progressLabel"></div>
+      <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+    </div>
+
+    <p class="error" id="uploadError" hidden></p>
+
+    <div id="check" hidden>
+      <h2>Check before sending</h2>
+      <dl class="facts" id="facts"></dl>
+      <div class="row">
+        <button type="button" class="primary" id="sendBtn">Send to Floorlight</button>
+        <button type="button" class="plain" id="cancelBtn">Choose another file</button>
+      </div>
+    </div>
+
+    <div id="done" hidden>
+      <div class="done-tick">✓</div>
+      <h2>Sent to Floorlight</h2>
+      <dl class="facts" id="doneFacts"></dl>
+      <button type="button" class="plain" id="againBtn">Upload another report</button>
+    </div>
+  </section>
+
+  <p class="foot muted small">Products starting with the store's leave-out words (such as “OW”) are not sent.
+    Sending the same report twice is fine: lines already in Floorlight are skipped.</p>
+</main>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
