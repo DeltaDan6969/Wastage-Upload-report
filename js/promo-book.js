@@ -158,14 +158,37 @@ export function readPromoBook(pages) {
         if (!inCol(c, x, y)) continue;
         const m = CODE.exec(String(s).trim());
         let nm = m[2] || '';
-        if (!nm) {   // the name is a separate piece on the same line, or (in grid tables) just below
-          const same = p.items.filter((i) => Math.abs(i[1] - y) < 2.5 && i[0] > x && i[0] < x + 260 && !CODE.test(String(i[4]).trim()) && !/^Shelf \d/.test(String(i[4]).trim()));
-          const stop = codes.filter((o) => Math.abs(o[1] - y) < 2.5 && o[0] > x).map((o) => o[0]).sort((a, b) => a - b)[0] ?? Infinity;
-          nm = clean(same.filter((i) => i[0] < stop).sort((a, b) => a[0] - b[0]).map((i) => i[4]).join(' '));
-          if (!nm) nm = clean(p.items.filter((i) => i[1] < y && i[1] > y - 14 && Math.abs(i[0] - x) < 40).map((i) => i[4]).join(' '));
+        const cw = String(s).trim().length > 6 ? 0 : (p.items.find((i) => i[0] === x && i[1] === y)?.[2] || 25);
+        const rowCodes = codes.filter((o) => Math.abs(o[1] - y) < 2.5 && o !== undefined).map((o) => o[0]).sort((a, b) => a - b);
+        const nextRight = p.items.filter((i) => Math.abs(i[1] - y) < 2.5 && i[0] > x + 1 && !CODE.test(String(i[4]).trim())).sort((a, b) => a[0] - b[0])[0];
+        const grid = !m[2] && (!nextRight || nextRight[0] > x + cw + 14);
+        if (!nm && !grid) {   // the name is a separate piece on the same line
+          const stop = rowCodes.find((cx) => cx > x) ?? Infinity;
+          nm = clean(p.items.filter((i) => Math.abs(i[1] - y) < 2.5 && i[0] > x && i[0] < Math.min(stop, x + 260) && !CODE.test(String(i[4]).trim()) && !/^Shelf \d/.test(String(i[4]).trim()))
+            .sort((a, b) => a[0] - b[0]).map((i) => i[4]).join(' '));
+        }
+        if (!nm && grid) {   // a grid (Wine Hotspot): the name sits under the code, the brand in the header cell above
+          const k = rowCodes.indexOf(x), left = k > 0 ? (rowCodes[k - 1] + x) / 2 : x - 45, right = k >= 0 && k < rowCodes.length - 1 ? (x + rowCodes[k + 1]) / 2 + cw / 2 : x + cw + 45;
+          const mid = (i) => i[0] + i[2] / 2;
+          const cc = x + cw / 2, under = (i) => (Math.abs(mid(i) - cc) < 26 || (i[0] < cc && i[0] + i[2] > cc)) && mid(i) > left && mid(i) < right;
+          const below = p.items.filter((i) => i[1] < y - 1 && i[1] > y - 27 && i[3] >= 6.5 && i[3] <= 10 && under(i) && !CODE.test(String(i[4]).trim()) && !/^£/.test(String(i[4]).trim()))
+            .sort((a, b) => b[1] - a[1]);
+          const kept = [];   // stacked words, stopping at the first gap of more than one line
+          for (const i of below) { if (kept.length && kept[kept.length - 1][1] - i[1] > 11) break; if (!kept.length && y - i[1] > 12) break; kept.push(i); }
+          nm = clean(kept
+            .sort((a, b) => b[1] - a[1] || a[0] - b[0]).map((i) => i[4]).join(' '));
+          const c = x + cw / 2;
+          const head = p.items.filter((i) => i[1] > y + 4 && i[1] < y + 32 && Math.abs(mid(i) - c) < 70 && i[3] >= 6.5 && i[3] <= 10
+              && !CODE.test(String(i[4]).trim()) && !/^£|^\d|^NOTE/.test(String(i[4]).trim()))
+            .sort((a, b) => Math.abs(mid(a) - c) - Math.abs(mid(b) - c))[0];
+          // The header cell can be two lines ("Stella Artois" / "0.0%"): take every line stacked over the code.
+          const isHead = (i) => i[1] > y + 4 && i[1] < y + 32 && i[3] >= 6.5 && i[3] <= 10 && !CODE.test(String(i[4]).trim()) && !/^£|^NOTE/.test(String(i[4]).trim());
+          const stack = p.items.filter((i) => isHead(i) && (Math.abs(mid(i) - c) < 12 || (i[0] < c - 6 && i[0] + i[2] > c + 6))).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+          const words = stack.length ? clean(stack.map((i) => i[4]).join(' ')) : head && !/^\d/.test(String(head[4]).trim()) ? clean(head[4]) : '';
+          if (words && !nm.toLowerCase().includes(words.toLowerCase())) nm = clean(words + ' ' + nm);
         }
         // A wrapped second line ("12 pack (WS)") sits just below the name with no code.
-        const wrap = p.items.find((i) => i[1] < y - 2 && i[1] > y - 11 && Math.abs(i[0] - (x + 40)) < 30 && !CODE.test(String(i[4]).trim()) && !/^Shelf/.test(i[4]));
+        const wrap = grid ? null : p.items.find((i) => i[1] < y - 2 && i[1] > y - 11 && Math.abs(i[0] - (x + 40)) < 30 && !CODE.test(String(i[4]).trim()) && !/^Shelf/.test(i[4]));
         if (wrap && !codes.some((o) => Math.abs(o[1] - wrap[1]) < 2.5 && Math.abs(o[0] - x) < 5) && /^[a-z0-9(-]/i.test(wrap[4]) && String(wrap[4]).length < 40) nm += ' ' + clean(String(wrap[4]));
         const shelf = shelves.filter((s) => s.y > y && s.y - y < 200 && s.x <= x + 5 && s.x > x - 60 && inCol(c, s.x, s.y)).sort((a, b) => a.y - b.y)[0];
         const label = shelf ? shelf.s : 'Products';
@@ -303,6 +326,17 @@ export function readPromoBook(pages) {
   const pageSizes = {}; for (const p of pages) pageSizes[p.page] = { page: p.page, width: p.width, height: p.height, items: p.items };
   const first = parts.map((p) => p.live).filter(Boolean).sort()[0] || null;
   const last = parts.map((p) => p.ends).filter(Boolean).sort().pop() || null;
+  // The same product can be printed with a short name on one page ("Chalice") and in full on
+  // another ("Stella Artois Chalice"): use the fullest name that ends with the short one.
+  const best = new Map();
+  for (const d of displays) for (const sh of d.shelves) for (const pr of sh.products) {
+    const b = best.get(pr.code);
+    if (!b || (pr.name.length > b.length && pr.name.toLowerCase().endsWith(b.toLowerCase().replace(/^.*?(\d|[a-z])/i, '$1').slice(-Math.min(b.length, 12))))) best.set(pr.code, pr.name);
+  }
+  for (const d of displays) for (const sh of d.shelves) for (const pr of sh.products) {
+    const b = best.get(pr.code);
+    if (b && b.length > pr.name.length && b.toLowerCase().includes(pr.name.toLowerCase().slice(-8))) pr.name = b;
+  }
   return { period, year, name: period ? 'P' + period : 'Promo', first, last, parts, displays, labels, activeSells, specials, floorStacks, pageSizes };
 }
 
