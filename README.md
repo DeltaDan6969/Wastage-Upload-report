@@ -16,6 +16,13 @@ to Floorlight. Floorlight then shows the wastage dashboard, flags and history in
   (document, product, day, reason, quantity, cost) and lines already in Floorlight are skipped.
 - The PDF is read in the browser. Only the report lines are sent; the file itself is not uploaded.
 
+## Promo book (`promo.html`)
+
+Sign in the same way, then drop the month's promo book PDF (large files are fine). The page reads it on the device
+and sends, page by page, the text with its positions and a small JPEG of the page (`promo_book_begin`,
+`promo_book_page`, `promo_book_finish`). Floorlight uses these to build the promo changeover lists.
+The PDF file itself is not uploaded. Keep the page open until it says it's sent.
+
 ## How it works
 
 - `index.html`, `css/site.css`, `js/app.js`: the page. Signs in with Supabase Auth and calls
@@ -28,4 +35,4 @@ to Floorlight. Floorlight then shows the wastage dashboard, flags and history in
 ## Hosting
 
 GitHub Pages: Settings → Pages → Deploy from a branch → `main` / root.
-Don't commit report PDFs or store data to this repo.
+Don't commit report PDFs, promo books or store data to this repo.

@@ -50,3 +50,4 @@ button:disabled { opacity: .55; cursor: default; }
   display: flex; align-items: center; justify-content: center; margin: 6px 0 0; }
 .foot { margin: 16px 4px; }
 @media (max-width: 480px) { .card { padding: 18px; } main { margin-top: 16px; } }
+.foot a { color: inherit; }

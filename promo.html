@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Floorlight · Upload promo book</title>
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="dot"></span>Floorlight</div>
+  <div class="who" id="who" hidden>
+    <span id="whoText"></span>
+    <button type="button" class="link" id="signOut">Sign out</button>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="signInCard" hidden>
+    <h1>Upload the promo book</h1>
+    <p class="muted">Sign in with your Floorlight login: the store's email and password, or your own if you have one.</p>
+    <form id="signInForm" autocomplete="on">
+      <label>Email<input type="email" id="email" autocomplete="username" required></label>
+      <label>Password<input type="password" id="password" autocomplete="current-password" required></label>
+      <p class="error" id="signInError" hidden></p>
+      <button type="submit" class="primary" id="signInBtn">Sign in</button>
+    </form>
+  </section>
+
+  <section class="card" id="storeCard" hidden>
+    <h1>Which store?</h1>
+    <div id="storeList" class="list"></div>
+  </section>
+
+  <section class="card" id="uploadCard" hidden>
+    <h1 id="storeName">Upload the promo book</h1>
+    <p class="muted">The whole month's promo book, as one PDF. Large files are fine.</p>
+
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose the promo book PDF">
+      <input type="file" id="file" accept="application/pdf,.pdf" hidden>
+      <div class="drop-icon">⬆</div>
+      <div class="drop-title">Drop the promo book here, or tap to choose it</div>
+      <div class="muted small">PDF</div>
+    </div>
+
+    <div id="progress" hidden>
+      <div class="progress-label" id="progressLabel"></div>
+      <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+      <p class="muted small">Keep this page open until it says it's sent.</p>
+    </div>
+
+    <p class="error" id="uploadError" hidden></p>
+
+    <div id="done" hidden>
+      <div class="done-tick">✓</div>
+      <h2>Sent to Floorlight</h2>
+      <dl class="facts" id="doneFacts"></dl>
+      <button type="button" class="plain" id="againBtn">Upload another file</button>
+    </div>
+  </section>
+
+  <p class="foot muted small">The PDF is read on this device. Floorlight gets the text of each page and a small picture of it;
+    the file itself is not uploaded. <a href="./">Upload a wastage report instead</a></p>
+</main>
+
+<script type="module" src="js/promo.js"></script>
+</body>
+</html>
