@@ -465,14 +465,18 @@ export function planTasks(plan, settings = {}) {
       keys: ds.map((d) => 'L:' + d.where) });
   }
 
+  // The store takes tickets down on Wednesday night when the book says "until" a Thursday (mid-week changes).
+  const offDay = (until) => (new Date(until + 'T12:00:00Z').getUTCDay() === 4 ? addDays(until, -1) : until);
+  const offNote = (until) => (offDay(until) === until ? 'Comes off that evening.' : `Comes off ${shortDay(offDay(until))} evening.`);
+
   // One-week specials: on the morning they start, off the evening they end (before closing).
   for (const s of plan.specials.filter((x) => !skipped(x.where, skip))) {
     const d = plan.displays.find((d) => d.page === s.page && s.where.toLowerCase().replace('hot spot', 'hotspot').startsWith(d.where.toLowerCase()));
     const box = d ? d.box : region(plan.pageSizes[s.page], s.x, s.y);
     const picture = pic(`S:${s.page}:${s.where}`, s.page, box);
     const body = { where: s.where, from: s.from, until: s.until, picture, page: s.page };
-    add({ day: s.from, slot: 'morning', kind: 'special_on', title: `One-week special on: ${s.where}`, subtitle: `Until ${shortDay(s.until)}. Comes off that evening.`, body });
-    add({ day: s.until, slot: 'evening', kind: 'special_off', title: `One-week special off: ${s.where}`, subtitle: `Ran ${shortDay(s.from)} to ${shortDay(s.until)}. Take it down before closing.`, body });
+    add({ day: s.from, slot: 'morning', kind: 'special_on', title: `One-week special on: ${s.where}`, subtitle: `Until ${shortDay(s.until)}. ${offNote(s.until)}`, body });
+    add({ day: offDay(s.until), slot: 'evening', kind: 'special_off', title: `One-week special off: ${s.where}`, subtitle: `Ran ${shortDay(s.from)} to ${shortDay(s.until)}. Take it down before closing.`, body });
   }
   for (const a of plan.activeSells) {
     const names = a.items.map((i) => `${i.name} ${i.price}`);
@@ -480,20 +484,20 @@ export function planTasks(plan, settings = {}) {
     const body = { from: a.from, until: a.to, items: a.items, picture, page: a.page };
     add({ day: a.from, slot: 'morning', kind: 'active_on', title: `Active sell on: ${list(a.items.map((i) => i.name), 2)}`,
       subtitle: `${list(names, 3)}. Stack card and shelf barker until ${shortDay(a.to)}.`, body });
-    add({ day: a.to, slot: 'evening', kind: 'active_off', title: `Active sell off: ${list(a.items.map((i) => i.name), 2)}`,
+    add({ day: offDay(a.to), slot: 'evening', kind: 'active_off', title: `Active sell off: ${list(a.items.map((i) => i.name), 2)}`,
       subtitle: `Ran ${shortDay(a.from)} to ${shortDay(a.to)}. Take the stack card and barker down before closing.`, body });
   }
 
-  // Everything else with a "Display until" date comes down in the evening of that day.
+  // Everything else with a "Display until" date comes down in the evening of that day (a Thursday: the Wednesday before).
   const downs = {};
   for (const l of plan.labels) {
     if (skipped(l.where, skip) || (l.from && daysBetween(l.from, l.until) <= 7)) continue;
     const w = l.where.replace(/\s+P1?\d\s.*$/, '').replace(/\s+(Shelf \w+|Header.*|Front.*|Back.*)$/i, '');
     if (skipped(w, skip)) continue;
-    (downs[l.until] ||= new Set()).add(w);
+    (downs[offDay(l.until)] ||= new Set()).add(w);
   }
   for (const f of plan.floorStacks) {
-    if (f.until && !skipped(f.kind, skip) && (stackFor(f, size) || f.selected)) (downs[f.until] ||= new Set()).add(stackName(f));
+    if (f.until && !skipped(f.kind, skip) && (stackFor(f, size) || f.selected)) (downs[offDay(f.until)] ||= new Set()).add(stackName(f));
   }
   for (const [day, set] of Object.entries(downs).sort()) {
     const groups = {}, where = [];
