@@ -490,7 +490,7 @@ export function planTasks(plan, settings = {}) {
   for (const [day, set] of Object.entries(downs).sort()) {
     const groups = {}, where = [];
     for (const w of set) { const m = /^(Shelf Barker|Hanging Sign|TV Listings|Contingency Strip|Window Poster)\b/i.exec(w); if (m) (groups[m[1]] ||= []).push(w); else where.push(w); }
-    for (const [g, ws] of Object.entries(groups)) where.push(ws.length > 1 ? `${g}s (${ws.length})` : ws[0]);
+    for (const [g, ws] of Object.entries(groups)) where.push(ws.length > 1 ? `${/s$/.test(g) ? g : g + "s"} (${ws.length})` : ws[0]);
     where.sort();
     add({ day, slot: 'evening', kind: 'takedown', title: 'Take down promo tickets ending today', subtitle: list(where), body: { where }, keys: where.map((w) => 'T:' + w) });
   }
