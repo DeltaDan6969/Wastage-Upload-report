@@ -1,11 +1,12 @@
 // Floorlight promo book upload page.
 // Reads the promo book PDF in the browser and sends each page's text (with positions) and a small picture of it.
 import * as pdfjs from '../vendor/pdfjs/pdf.min.mjs';
+import { readPromoBook, planTasks, shortDay } from './promo-book.js';
 
 // The publishable key is meant to be public (the same one the apps use). Never put a secret key here.
 const SUPABASE_URL = 'https://hffzcfzdjzncooowvajx.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_w1pAVOB9CDAqEQwpET9jxQ_5q5WyyRz';
-const IMAGE_WIDTH = 800;
+const PICTURE_WIDTH = 900;
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
 
@@ -14,7 +15,7 @@ const show = (id, on = true) => { $(id).hidden = !on; };
 const count = (n) => Number(n).toLocaleString('en-GB');
 
 let session = JSON.parse(sessionStorage.getItem('fl_session') || 'null');
-let store = null, busy = false;
+let store = null, busy = false, book = null, settings = null, canManage = true;
 
 function saveSession(s) {
   session = s ? { access: s.access_token, refresh: s.refresh_token, email: s.user?.email || session?.email || '',
@@ -66,6 +67,7 @@ function friendly(e) {
   if (/invalid login credentials|invalid_credentials/i.test(m) || e?.code === 'invalid_credentials') return 'That email or password is wrong.';
   if (/email not confirmed/i.test(m)) return 'This login hasn\'t been confirmed yet. Check the email inbox for the link.';
   if (/NOT_A_MEMBER|NOT_ALLOWED/.test(m)) return 'This login can\'t upload for that store.';
+  if (/NO_PARTS/.test(m)) return 'This doesn\'t look like a promo book: no promotion parts or change dates were found in it.';
   if (/SIGNED_OUT|refresh/i.test(m)) return 'You\'ve been signed out. Please sign in again.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Can\'t reach Floorlight. Check the internet connection and try again.';
   if (/PasswordException|password/i.test(m)) return 'This PDF is password protected. Save it without a password and try again.';
@@ -99,8 +101,10 @@ async function start() {
 function openStore(s) { store = s; screen('uploadCard'); reset(); $('storeName').textContent = `Promo book · ${s.name}`; }
 
 function reset() {
+  if (book?.pdf) book.pdf.destroy();
+  book = null;
   $('file').value = '';
-  show('drop'); show('progress', false); show('done', false); error('uploadError', null);
+  show('drop'); show('progress', false); show('preview', false); show('done', false); error('uploadError', null); error('sendError', null);
 }
 
 function progress(label, frac) {
@@ -118,19 +122,24 @@ async function pageItems(page) {
     .map((it) => [r1(it.transform[4]), r1(it.transform[5]), r1(it.width || 0), r1(it.height || Math.abs(it.transform[3]) || 0), it.str]);
 }
 
-/** A small JPEG of the page, so Floorlight can see the layout. */
-async function pageImage(page) {
+/** A JPEG of part of a page. box is in PDF points: x1..x2 across, y1 (top) down to y2, y from the bottom. */
+async function picture(pdf, pageNo, box) {
+  const page = await pdf.getPage(pageNo);
   const base = page.getViewport({ scale: 1 });
-  const viewport = page.getViewport({ scale: Math.min(2, IMAGE_WIDTH / base.width) });
+  const w = Math.max(20, box.x2 - box.x1), h = Math.max(20, box.y1 - box.y2);
+  const scale = Math.min(3, PICTURE_WIDTH / w);
+  const viewport = page.getViewport({ scale });
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(viewport.width); canvas.height = Math.round(viewport.height);
+  canvas.width = Math.round(w * scale); canvas.height = Math.round(h * scale);
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.translate(-box.x1 * scale, -(base.height - box.y1) * scale);
   await page.render({ canvasContext: ctx, viewport }).promise;
-  let q = 0.6, url = canvas.toDataURL('image/jpeg', q);
-  while (url.length > 580000 && q > 0.2) { q -= 0.15; url = canvas.toDataURL('image/jpeg', q); }
+  let q = 0.75, url = canvas.toDataURL('image/jpeg', q);
+  while (url.length > 650000 && q > 0.3) { q -= 0.15; url = canvas.toDataURL('image/jpeg', q); }
   canvas.width = canvas.height = 0;
-  return url.length > 580000 ? null : url;
+  page.cleanup();
+  return url.length > 650000 ? null : url;
 }
 
 async function readFile(file) {
@@ -138,36 +147,126 @@ async function readFile(file) {
   reset();
   if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') return error('uploadError', new Error('Please choose the promo book as a PDF file.'));
   busy = true; show('drop', false);
-  let pdf = null;
   try {
     progress('Opening the promo book…', 0);
-    pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
-    const n = pdf.numPages;
-    const book = await retry(() => rpc('promo_book_begin', { p_store: store.id, p_file: file.name, p_pages: n, p_size: file.size }));
-    let words = 0;
-    for (let i = 1; i <= n; i++) {
-      progress(`Reading and sending page ${i} of ${n}…`, (i - 1) / n);
+    const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    const pages = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      progress(`Reading page ${i} of ${pdf.numPages}…`, (i - 1) / pdf.numPages);
       const page = await pdf.getPage(i);
-      const items = await pageItems(page);
-      const image = await pageImage(page);
       const vp = page.getViewport({ scale: 1 });
-      words += items.length;
-      await retry(() => rpc('promo_book_page', { p_book: book, p_page: i, p_width: r1(vp.width), p_height: r1(vp.height), p_items: items, p_image: image }));
+      pages.push({ page: i, width: r1(vp.width), height: r1(vp.height), items: await pageItems(page) });
       page.cleanup();
     }
-    const res = await retry(() => rpc('promo_book_finish', { p_book: book }));
+    const plan = readPromoBook(pages);
+    if (!plan.parts.length) throw new Error('NO_PARTS');
+    settings = await rpc('promo_settings', { p_store: store.id }).catch(() => null) || { skip: [], setup_day: 2, aisle_fins: false, stack_size: '' };
+    book = { file, pdf, pages, plan };
     show('progress', false);
-    const rows = [['File', file.name], ['Pages sent', `${count(res.received)} of ${count(res.pages)}`], ['Text pieces', count(words)]];
-    $('doneFacts').replaceChildren(...rows.flatMap(([k, v]) => {
-      const dt = document.createElement('dt'); dt.textContent = k;
-      const dd = document.createElement('dd'); dd.textContent = v; return [dt, dd];
-    }));
-    $('done').querySelector('h2').textContent = res.complete ? 'Sent to Floorlight' : 'Some pages didn\'t send. Please try again.';
-    if (!words) $('done').querySelector('h2').textContent = 'Sent, but no text was found (the book may be scanned pictures)';
-    show('done');
+    fillSettings();
+    preview();
+    show('preview');
   } catch (e) {
     show('progress', false); show('drop'); error('uploadError', e);
-  } finally { busy = false; if (pdf) pdf.destroy(); }
+  } finally { busy = false; }
+}
+
+// ---- Preview ----
+function locations() {
+  const p = book.plan, out = new Set();
+  for (const d of p.displays) out.add(d.where);
+  for (const f of p.floorStacks) if (!/floor stack/i.test(f.kind)) out.add(f.kind);
+  if (p.displays.some((d) => /^Dump Bin/i.test(d.where)) || settings.skip.includes('Dump Bin')) out.add('Dump Bin');
+  for (const s of settings.skip) out.add(s);
+  return [...out].filter((w) => !/^Dump Bin \d/.test(w)).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }));
+}
+
+function fillSettings() {
+  $('setSetupDay').value = String(settings.setup_day ?? 2);
+  $('setSize').value = settings.stack_size || '';
+  $('setFins').checked = !!settings.aisle_fins;
+  $('setSkip').replaceChildren(...locations().map((w) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip' + (settings.skip.includes(w) ? ' off' : '');
+    b.textContent = w; b.title = settings.skip.includes(w) ? 'Not used: tap to use it' : 'Used: tap if the store doesn\'t use it';
+    b.onclick = () => {
+      settings.skip = settings.skip.includes(w) ? settings.skip.filter((x) => x !== w) : [...settings.skip, w];
+      fillSettings(); preview();
+    };
+    return b;
+  }));
+}
+
+for (const [id, key, get] of [['setSetupDay', 'setup_day', (el) => +el.value], ['setSize', 'stack_size', (el) => el.value], ['setFins', 'aisle_fins', (el) => el.checked]]) {
+  document.getElementById(id).addEventListener('change', (ev) => { if (settings) { settings[key] = get(ev.target); preview(); } });
+}
+
+function preview() {
+  const p = book.plan;
+  book.out = planTasks(p, settings);
+  const t = book.out.tasks;
+  $('pvTitle').textContent = `Check before sending: ${p.name}`;
+  const facts = [['File', book.file.name], ['Changes', p.parts.map((x) => `${x.code} ${shortDay(x.live)}`).join(' · ')],
+    ['Runs', `${shortDay(p.first)} to ${shortDay(p.last)}`], ['Tasks', `${count(t.length)} on ${count(new Set(t.map((x) => x.day)).size)} days`],
+    ['One-week specials', count(p.specials.filter((s) => !settings.skip.some((k) => s.where.startsWith(k))).length)],
+    ['Pictures from the book', count(book.out.pictures.length)]];
+  $('pvFacts').replaceChildren(...facts.flatMap(([k, v]) => { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; return [dt, dd]; }));
+  const byDay = {};
+  for (const x of t) (byDay[x.day] ||= []).push(x);
+  $('pvDays').replaceChildren(...Object.entries(byDay).map(([day, xs]) => {
+    const box = document.createElement('div'); box.className = 'day';
+    const h = document.createElement('b'); h.textContent = shortDay(day); box.append(h);
+    for (const x of xs) {
+      const r = document.createElement('div'); r.className = 'task';
+      const sl = document.createElement('span'); sl.className = 'slot ' + x.slot; sl.textContent = x.slot === 'morning' ? 'Morning' : x.slot === 'evening' ? 'Before close' : 'Day';
+      const tt = document.createElement('span'); tt.textContent = x.title;
+      const sub = document.createElement('div'); sub.className = 'sub'; sub.textContent = x.subtitle;
+      r.append(sl, tt, sub); box.append(r);
+    }
+    return box;
+  }));
+}
+
+async function send() {
+  if (!book || busy) return;
+  busy = true; $('sendBtn').disabled = true; $('cancelBtn').disabled = true; error('sendError', null);
+  try {
+    const p = book.plan;
+    progress('Saving the store\'s settings…', 0);
+    try {
+      settings = await rpc('promo_settings_set', { p_store: store.id, p_staff: null, p_skip: settings.skip, p_setup_day: settings.setup_day,
+        p_aisle_fins: !!settings.aisle_fins, p_stack_size: settings.stack_size || '' });
+    } catch (e) { if (!/NOT_A_MANAGER/.test(e.message)) throw e; canManage = false; }
+    progress('Sending the tasks…', 0.05);
+    const parts = p.parts.map((x) => ({ code: x.code, name: x.name, live: x.live, ends: x.ends, sections: x.sections.map((s) => s.name) }));
+    const saved = await retry(() => rpc('promo_plan_save', { p_store: store.id, p_name: p.name, p_first: p.first, p_last: p.last, p_parts: parts,
+      p_file: book.file.name, p_sent_by: session.email, p_tasks: book.out.tasks }));
+    const pics = book.out.pictures;
+    let sentPics = 0;
+    for (let i = 0; i < pics.length; i++) {
+      progress(`Sending pictures from the book… ${i + 1} of ${pics.length}`, 0.1 + 0.75 * i / pics.length);
+      const url = await picture(book.pdf, pics[i].page, pics[i].box);
+      if (!url) continue;
+      await retry(() => rpc('promo_picture_save', { p_store: store.id, p_plan: saved.plan, p_key: pics[i].key, p_image: url }));
+      sentPics++;
+    }
+    // The text of each page, so Floorlight can keep the reader up to date with the book's layout.
+    try {
+      const inbox = await rpc('promo_book_begin', { p_store: store.id, p_file: book.file.name, p_pages: book.pages.length, p_size: book.file.size });
+      for (const pg of book.pages) {
+        progress(`Sending the text of each page… ${pg.page} of ${book.pages.length}`, 0.85 + 0.15 * pg.page / book.pages.length);
+        await retry(() => rpc('promo_book_page', { p_book: inbox, p_page: pg.page, p_width: pg.width, p_height: pg.height, p_items: pg.items, p_image: null }));
+      }
+      await rpc('promo_book_finish', { p_book: inbox });
+    } catch { /* not needed for the tasks */ }
+    show('progress', false); show('preview', false);
+    const rows = [['Book', `${p.name} · ${book.file.name}`], ['Tasks added', count(saved.tasks)], ['Pictures', count(sentPics)]];
+    if (saved.replaced) rows.push(['Replaced', 'the copy sent before (anything already ticked off is kept)']);
+    if (!canManage) rows.push(['Settings', 'not saved: only a manager login can change them']);
+    $('doneFacts').replaceChildren(...rows.flatMap(([k, v]) => { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; return [dt, dd]; }));
+    show('done');
+  } catch (e) {
+    show('progress', false); error('sendError', e);
+  } finally { busy = false; $('sendBtn').disabled = false; $('cancelBtn').disabled = false; }
 }
 
 $('signInForm').addEventListener('submit', async (ev) => {
@@ -198,5 +297,7 @@ drop.addEventListener('dragleave', () => drop.classList.remove('over'));
 drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); readFile(e.dataTransfer.files[0]); });
 $('file').addEventListener('change', () => readFile($('file').files[0]));
 $('againBtn').addEventListener('click', reset);
+$('sendBtn').addEventListener('click', send);
+$('cancelBtn').addEventListener('click', reset);
 
 start();

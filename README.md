@@ -19,9 +19,19 @@ to Floorlight. Floorlight then shows the wastage dashboard, flags and history in
 ## Promo book (`promo.html`)
 
 Sign in the same way, then drop the month's promo book PDF (large files are fine). The page reads it on the device
-and sends, page by page, the text with its positions and a small JPEG of the page (`promo_book_begin`,
-`promo_book_page`, `promo_book_finish`). Floorlight uses these to build the promo changeover lists.
-The PDF file itself is not uploaded. Keep the page open until it says it's sent.
+(`js/promo-book.js`) and shows what Floorlight will add before anything is sent:
+
+- set-up of ends, stands and floor stacks on the store's set-up day (Tuesday by default; mid-week changes on the
+  set-up day before them), with a stock check the Friday before;
+- printing the SELs (set-up day) and changing them the morning of each change, section by section;
+- one-week specials and active sells: on the morning they start, off the evening they end (before closing);
+- every other dated ticket comes down the evening of its "Display until" date.
+
+The store's settings are on the same screen: set-up weekday, its size in the floor stack table, aisle fins, and
+the ends and stands it doesn't use (saved for next month; only an owner or manager login can change them).
+"Send to Floorlight" calls `promo_settings_set`, `promo_plan_save` (sending the same book again replaces it and keeps
+what's ticked) and `promo_picture_save` for each picture cut from the book, then sends the text of each page
+(`promo_book_begin/page/finish`) so the reader can be checked against new layouts. The PDF file itself is not uploaded.
 
 ## How it works
 

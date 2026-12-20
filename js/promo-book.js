@@ -192,6 +192,76 @@ export function readPromoBook(pages) {
     }
   }
 
+  // ---- Floor stacks and stands: the table for stores under 2,000 sq ft ("NON-HFSS"), one row per stack, with a
+  // column for each store size marked 1 when that size gets it. ----
+  const floorStacks = [];
+  for (const p of pages) {
+    const r = rows(p);
+    if (!r.some((x) => /NON-HFSS STORES/i.test(x.text))) continue;
+    const head = p.items.find((i) => String(i[4]).trim() === 'Product Description');
+    if (!head) continue;
+    const hy = head[1];
+    // Size columns: labels right of the description; "Extra" sits above "Large"/"Small" in the same column.
+    const lab = p.items.filter((i) => Math.abs(i[1] - hy) < 9 && i[0] > head[0] + head[2] + 20 && /^[A-Za-z ]+$/.test(String(i[4]).trim()));
+    const cols = [];
+    for (const i of lab.sort((a, b) => b[1] - a[1])) {
+      const cx = i[0] + i[2] / 2;
+      const c = cols.find((c) => Math.abs(c.x - cx) < 8);
+      if (c) c.name = clean(c.name + ' ' + i[4]); else cols.push({ x: cx, name: clean(String(i[4])) });
+    }
+    cols.sort((a, b) => a.x - b.x);
+    // The first column holds a few lines per row ("Christmas / Confectionery / Stand - Display / until Saturday 26th...").
+    const prodX = Math.min(...p.items.filter((i) => /\(\s*\d{6}\s*\)|^Various/.test(String(i[4])) && i[1] < hy).map((i) => i[0]), head[0] - 40);
+    const foot = Math.max(60, ...p.items.filter((i) => /^For non-receipt/i.test(String(i[4]).trim())).map((i) => i[1] + 8));
+    const cell = p.items.filter((i) => i[0] + i[2] <= prodX - 2 && i[1] < hy - 5 && i[1] > foot && String(i[4]).trim() && !/^NEW$/.test(String(i[4]).trim()))
+      .sort((a, b) => b[1] - a[1]);
+    const blocks = [];
+    for (const i of cell) {
+      const last = blocks[blocks.length - 1];
+      if (last && last.yMin - i[1] <= 11.5) { last.lines.push(String(i[4]).trim()); last.yMin = i[1]; }
+      else blocks.push({ yMax: i[1], yMin: i[1], lines: [String(i[4]).trim()] });
+    }
+    const labels = blocks.map((bk) => {
+      const full = clean(bk.lines.join(' ').replace(/-\s*$/, ''));
+      const name = clean(full.split(/\s+-\s+|\s*-\s*Display until|\s*-\s*Do not/i)[0].replace(/\s*-$/, ''));
+      const until = /Display until\s+\w+day\s+(\d{1,2})(?:st|nd|rd|th)?\s+(\w+)/i.exec(full);
+      return [0, (bk.yMax + bk.yMin) / 2, 0, 0, name, until ? dayFrom(until[1] + ' ' + until[2], year, near) : null, full];
+    });
+    labels.forEach((l, k) => {
+      const top = k === 0 ? hy - 6 : (labels[k - 1][1] + l[1]) / 2;
+      const bottom = k === labels.length - 1 ? foot : (labels[k + 1][1] + l[1]) / 2;
+      const inRow = (i) => i[1] < top && i[1] >= bottom;
+      const text = p.items.filter((i) => inRow(i) && i[0] >= prodX - 2 && i[0] < cols[0].x - 15).sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+      const seenText = new Set();
+      const joined = clean(text.filter((i) => { const k = Math.round(i[1]) + '|' + i[4]; if (seenText.has(k)) return false; seenText.add(k); return true; })
+        .map((i) => i[4]).join(' ').replace(/For non-receipt of display stands.*$/i, '').replace(/\(\s*(\d{6})\s*\)/g, '($1)'));
+      const products = [...joined.matchAll(/([^()]+?)\s*\((\d{6})\)\s*(\((?:WS|ST)\))?/g)].map((m) => ({
+        code: m[2], name: clean(m[1].replace(/^(England & Wales Only|England Only|Scotland Only|Wales Only)\s*/i, '')),
+        whereStocked: m[3] === '(WS)', sellThrough: m[3] === '(ST)', only: null }));
+      const only = /(England & Wales Only|England Only|Scotland Only|Wales Only)\s*$/i.exec(joined)?.[1] || null;
+      if (only && products.length) products[products.length - 1].only = only;
+      // How many of this stack each store size gets ("1", "2"); "Selected Stores" means the supplier decides.
+      const sizes = {};
+      for (const c of cols) {
+        const cnt = p.items.find((i) => inRow(i) && /^\d$/.test(String(i[4]).trim()) && Math.abs(i[0] + i[2] / 2 - c.x) < 10);
+        if (cnt) sizes[c.name] = +String(cnt[4]).trim();
+      }
+      const selected = p.items.some((i) => inRow(i) && /Selected Stores/i.test(String(i[4])));
+      const kind = clean(String(l[4]));
+      const uniq = [];
+      for (const pr of products) {
+        const h = pr.name.split(' '); const half = h.length / 2;   // "Name 8 pack Name 8 pack" (text drawn twice)
+        if (Number.isInteger(half) && h.slice(0, half).join(' ') === h.slice(half).join(' ')) pr.name = h.slice(0, half).join(' ');
+        pr.name = clean(pr.name.replace(/^[-;,\s]+/, ''));
+        if (!uniq.some((u) => u.code === pr.code)) uniq.push(pr);
+      }
+      floorStacks.push({ page: p.page, part: partOf(p.page)?.code || null, kind, until: l[5], products: uniq, sizes, selected,
+        isNew: p.items.some((i) => inRow(i) && i[0] < head[0] - 40 && /^NEW$/.test(String(i[4]).trim())),
+        text: clean(joined.replace(/[^()]+?\s*\(\d{6}\)\s*(\((?:WS|ST)\))?/g, ' ').replace(/-?\s*Clipstrip/gi, ''))
+           .replace(/^(England & Wales Only|England Only|Scotland Only|Wales Only)$/i, '') });
+    });
+  }
+
   // ---- Active sells: "Wednesday 25th November - Tuesday 1st December" + "Elf Doll (405807) - £3.75" ----
   const activeSells = [];
   for (const p of pages) {
@@ -213,7 +283,11 @@ export function readPromoBook(pages) {
         const mm = /^(.+?)\s*\((\d{6})\)\s*-\s*((?:any\s+)?(?:\d+\s+for\s+)?(?:£[\d.]+|\d+p))/i.exec(r[k].text);
         if (mm) items.push({ name: clean(mm[1]), code: mm[2], price: mm[3] });
       }
-      if (items.length) activeSells.push({ page: p.page, from, to, items, y: r[i].y });
+      if (!items.length) continue;
+      // The picture: from the dates down to the next big heading (or a third of a page).
+      const below = headings(p).filter((h) => h.y < r[i].y - 30).sort((a, b) => b.y - a.y)[0];
+      activeSells.push({ page: p.page, from, to, items, y: r[i].y,
+        box: { x1: 20, x2: p.width - 20, y1: Math.min(p.height - 10, r[i].y + 40), y2: Math.max(below ? below.y + 20 : 60, r[i].y - 300) } });
     }
   }
 
@@ -226,7 +300,10 @@ export function readPromoBook(pages) {
     specials.push({ page: l.page, where: l.where, from: l.from, until: l.until, x: l.x, y: l.y });
   }
 
-  return { period, year, parts, displays, labels, activeSells, specials };
+  const pageSizes = {}; for (const p of pages) pageSizes[p.page] = { page: p.page, width: p.width, height: p.height, items: p.items };
+  const first = parts.map((p) => p.live).filter(Boolean).sort()[0] || null;
+  const last = parts.map((p) => p.ends).filter(Boolean).sort().pop() || null;
+  return { period, year, name: period ? 'P' + period : 'Promo', first, last, parts, displays, labels, activeSells, specials, floorStacks, pageSizes };
 }
 
 /**
@@ -255,54 +332,137 @@ export function skipped(where, skip) {
   return skip.some((s) => { s = s.toLowerCase().trim(); return s && (w === s || w.startsWith(s + ' ') || (/^dump bin/.test(s) && /^dump bin/.test(w))); });
 }
 
+/** The set-up day for a change: the last set-up weekday before it (the day before if the change is on that weekday). */
+export function setUpDayFor(change, setUpDay = 2) {
+  const wd = new Date(change + 'T12:00:00Z').getUTCDay();
+  const back = (wd - setUpDay + 7) % 7;
+  return addDays(change, back === 0 ? -1 : -back);
+}
+
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+/** "Thu 3 Dec" */
+export function shortDay(day) {
+  const d = new Date(day + 'T12:00:00Z');
+  return `${DAY_NAMES[d.getUTCDay()].slice(0, 3)} ${d.getUTCDate()} ${MONTH_SHORT[d.getUTCMonth()]}`;
+}
+const list = (xs, n = 4) => xs.length <= n ? xs.join(', ') : xs.slice(0, n).join(', ') + ` and ${xs.length - n} more`;
+
+/** Whether a floor stack is for this store: its size gets at least one, or nobody's size is set yet. */
+function stackFor(fs, size) {
+  if (!size) return true;
+  return (fs.sizes[size] || 0) > 0;
+}
+
+/** A short name for a floor stack: "Floor Stack: Carling 3.4% 440ml 10 pack & Budweiser 440ml 10 pack". */
+function stackName(fs) {
+  const k = /floor stack/i.test(fs.kind) ? 'Floor stack' : fs.kind;
+  if (!fs.products.length) return k;
+  return `${k}: ${fs.products.slice(0, 2).map((p) => p.name).join(' & ')}${fs.products.length > 2 ? ' +' + (fs.products.length - 2) : ''}`;
+}
+
 /**
- * Turns a plan into dated tasks using the store's rules:
- *  setUpDaysBefore: ends and stands go up this many days before a change (1 = Tuesday for a Wednesday change)
- *  skip: locations the store doesn't use
+ * Turns a book into the tasks Floorlight stores, using the store's settings:
+ *  setup_day: the weekday ends and stands go up (2 = Tuesday); each change is set up on the last such day before it.
+ *  skip: locations the store doesn't use ("Gondola End 1", "Dump Bin").
+ *  stack_size: the store's column in the floor stack table ("Small"); empty = list every stack with its sizes.
+ *  aisle_fins: add the aisle fins check to SEL changes.
+ * Returns { tasks: [{day, slot, kind, title, subtitle, body, keys, sort}], pictures: [{key, page, box}] }.
+ * slot: morning (before opening), day, evening (before closing).
  */
-export function planTasks(plan, { setUpDaysBefore = 1, skip = [] } = {}) {
-  const tasks = [];
-  const add = (t) => tasks.push(t);
+export function planTasks(plan, settings = {}) {
+  const setUpDay = settings.setup_day ?? 2, skip = settings.skip || [], size = settings.stack_size || '', fins = !!settings.aisle_fins;
+  const tasks = [], pictures = [];
+  let sort = 0;
+  const add = (t) => tasks.push({ sort: sort++, subtitle: '', body: {}, keys: ['done'], ...t });
+  const pic = (key, page, box) => { if (!pictures.some((p) => p.key === key)) pictures.push({ key, page, box }); return key; };
+  const displayBody = (d) => ({
+    where: d.where, page: d.page, notes: d.notes, shelves: d.shelves,
+    picture: pic(`D:${d.page}:${d.where}`, d.page, d.box),
+    tickets: d.labels.map((l) => ({ where: l.where, from: l.from, until: l.until })),
+  });
+
   for (const pt of plan.parts) {
     if (!pt.live) continue;
-    const ends = plan.displays.filter((d) => d.part === pt.code && (!d.changeDay || d.changeDay === pt.live) && !skipped(d.where, skip) && (d.shelves.length || d.labels.length));
-    add({ day: addDays(pt.live, -setUpDaysBefore), kind: 'setup', part: pt.code,
-      title: `Set up promo ${pt.code} ends and stands`, displays: ends });
-    add({ day: addDays(pt.live, -setUpDaysBefore), kind: 'print', part: pt.code, title: `Print the ${pt.code} SELs`, items: [] });
-    add({ day: pt.live, kind: 'sels', part: pt.code, title: `Change SELs for ${pt.code}: ${pt.name}`, sections: pt.sections, aisleFins: pt.aisleFins });
+    const setDay = setUpDayFor(pt.live, setUpDay);
+    const ends = plan.displays.filter((d) => d.part === pt.code && (!d.changeDay || d.changeDay === pt.live) && !skipped(d.where, skip)
+      && (d.shelves.length || d.labels.length));
+    const stacks = plan.floorStacks.filter((f) => f.part === pt.code && !skipped(f.kind, skip) && (stackFor(f, size) || f.selected));
+    const stackBody = stacks.map((f, n) => ({ id: `F${n + 1}`, name: stackName(f), kind: f.kind, products: f.products, text: f.text, until: f.until,
+      count: size ? (f.sizes[size] || 0) : null, sizes: f.sizes, selected: f.selected && !(size && f.sizes[size]), isNew: f.isNew, page: f.page }));
+    if (ends.length || stacks.length) {
+      add({ day: setDay, slot: 'day', kind: 'setup', title: `Set up promo ${pt.code} ends and stands`,
+        subtitle: list([...ends.map((d) => d.where), ...(stacks.length ? [`${stacks.length} floor stack${stacks.length === 1 ? '' : 's'} and stands`] : [])]),
+        body: { part: pt.code, change: pt.live, displays: ends.map(displayBody), stacks: stackBody },
+        keys: [...ends.map((d) => 'L:' + d.where), ...stackBody.map((f) => 'F:' + f.id)] });
+      // Stock check the Friday before (4 days before a Tuesday set-up): everything going on the ends and stacks.
+      const prods = [];
+      for (const d of ends) for (const sh of d.shelves) for (const p of sh.products) if (!prods.some((x) => x.code === p.code)) prods.push({ code: p.code, name: p.name, where: d.where });
+      for (const f of stackBody) for (const p of f.products) if (!prods.some((x) => x.code === p.code)) prods.push({ code: p.code, name: p.name, where: f.name });
+      if (prods.length) add({ day: addDays(setDay, -4), slot: 'day', kind: 'stockcheck', title: `Stock check for promo ${pt.code}`,
+        subtitle: `${prods.length} products going on ends and stands on ${shortDay(setDay)}. Tick what you have; mark what to order.`,
+        body: { part: pt.code, setup: setDay, products: prods }, keys: prods.map((p) => 'P:' + p.code) });
+    }
+    add({ day: setDay, slot: 'day', kind: 'print', title: `Print the ${pt.code} SELs`,
+      subtitle: `Promotional Labels: the "P${plan.period} from launch" set. Not before ${shortDay(setDay)}.`, body: { part: pt.code } });
+    const sections = pt.sections.map((x) => x.name);
+    add({ day: pt.live, slot: 'morning', kind: 'sels', title: `Change SELs for ${pt.code}`, subtitle: list(sections, 6),
+      body: { part: pt.code, name: pt.name, sections: pt.sections, aisle_fins: fins && pt.aisleFins,
+        steps: ['Take down all dated promotion SELs on these sections', 'Put up all the promotion SELs you printed',
+                'Take down any permanent offers that have ended'] },
+      keys: [...sections.map((n) => 'S:' + n), ...(fins && pt.aisleFins ? ['S:Aisle fins'] : [])] });
   }
-  // Changes part-way through ("CHANGING WEDNESDAY 16 DECEMBER")
+
+  // Changes part-way through ("CHANGING THURSDAY 3 DECEMBER"), set up on the set-up day before.
   const mids = [...new Set(plan.displays.filter((d) => d.changeDay && !plan.parts.some((p) => p.live === d.changeDay)).map((d) => d.changeDay))].sort();
   for (const day of mids) {
     const ds = plan.displays.filter((d) => d.changeDay === day && !skipped(d.where, skip));
     if (!ds.length) continue;
-    add({ day: addDays(day, -setUpDaysBefore), kind: 'midchange', title: `Promo change for ${day}: ends and stands`, displays: ds });
+    add({ day: setUpDayFor(day, setUpDay), slot: 'day', kind: 'midchange', title: `Set up for the ${shortDay(day)} change`,
+      subtitle: list(ds.map((d) => d.where)), body: { part: ds[0].part, change: day, displays: ds.map(displayBody), stacks: [] },
+      keys: ds.map((d) => 'L:' + d.where) });
   }
-  // One-week specials and active sells: on in the morning of the first day, off the morning after the last.
-  const specials = plan.specials.filter((s) => !skipped(s.where, skip));
-  for (const s of specials) {
-    add({ day: s.from, kind: 'special_on', title: `One-week special on: ${s.where}`, special: s });
-    add({ day: addDays(s.until, 1), kind: 'special_off', title: `One-week special off: ${s.where}`, special: s });
+
+  // One-week specials: on the morning they start, off the evening they end (before closing).
+  for (const s of plan.specials.filter((x) => !skipped(x.where, skip))) {
+    const d = plan.displays.find((d) => d.page === s.page && s.where.toLowerCase().replace('hot spot', 'hotspot').startsWith(d.where.toLowerCase()));
+    const box = d ? d.box : region(plan.pageSizes[s.page], s.x, s.y);
+    const picture = pic(`S:${s.page}:${s.where}`, s.page, box);
+    const body = { where: s.where, from: s.from, until: s.until, picture, page: s.page };
+    add({ day: s.from, slot: 'morning', kind: 'special_on', title: `One-week special on: ${s.where}`, subtitle: `Until ${shortDay(s.until)}. Comes off that evening.`, body });
+    add({ day: s.until, slot: 'evening', kind: 'special_off', title: `One-week special off: ${s.where}`, subtitle: `Ran ${shortDay(s.from)} to ${shortDay(s.until)}. Take it down before closing.`, body });
   }
   for (const a of plan.activeSells) {
-    add({ day: a.from, kind: 'active_on', title: `Active sell on: ${a.items.map((i) => i.name).join(', ')}`, sell: a });
-    add({ day: addDays(a.to, 1), kind: 'active_off', title: `Active sell off: ${a.items.map((i) => i.name).join(', ')}`, sell: a });
+    const names = a.items.map((i) => `${i.name} ${i.price}`);
+    const picture = pic(`A:${a.page}:${a.from}`, a.page, a.box);
+    const body = { from: a.from, until: a.to, items: a.items, picture, page: a.page };
+    add({ day: a.from, slot: 'morning', kind: 'active_on', title: `Active sell on: ${list(a.items.map((i) => i.name), 2)}`,
+      subtitle: `${list(names, 3)}. Stack card and shelf barker until ${shortDay(a.to)}.`, body });
+    add({ day: a.to, slot: 'evening', kind: 'active_off', title: `Active sell off: ${list(a.items.map((i) => i.name), 2)}`,
+      subtitle: `Ran ${shortDay(a.from)} to ${shortDay(a.to)}. Take the stack card and barker down before closing.`, body });
   }
-  // Everything else with a "Display until" date comes down the morning after.
+
+  // Everything else with a "Display until" date comes down in the evening of that day.
   const downs = {};
   for (const l of plan.labels) {
     if (skipped(l.where, skip) || (l.from && daysBetween(l.from, l.until) <= 7)) continue;
-    const day = addDays(l.until, 1);
-    const w = l.where.replace(/\s+P1\d\s.*$/, '').replace(/\s+(Shelf \w+|Header.*|Front.*|Back.*)$/i, '');
-    (downs[day] ||= new Set()).add(w);
+    const w = l.where.replace(/\s+P1?\d\s.*$/, '').replace(/\s+(Shelf \w+|Header.*|Front.*|Back.*)$/i, '');
+    if (skipped(w, skip)) continue;
+    (downs[l.until] ||= new Set()).add(w);
   }
-  for (const [day, set] of Object.entries(downs)) {
-    // Numbered small tickets are counted, not listed one by one: "Shelf barkers (40)".
+  for (const f of plan.floorStacks) {
+    if (f.until && !skipped(f.kind, skip) && (stackFor(f, size) || f.selected)) (downs[f.until] ||= new Set()).add(stackName(f));
+  }
+  for (const [day, set] of Object.entries(downs).sort()) {
     const groups = {}, where = [];
     for (const w of set) { const m = /^(Shelf Barker|Hanging Sign|TV Listings|Contingency Strip|Window Poster)\b/i.exec(w); if (m) (groups[m[1]] ||= []).push(w); else where.push(w); }
     for (const [g, ws] of Object.entries(groups)) where.push(ws.length > 1 ? `${g}s (${ws.length})` : ws[0]);
-    add({ day, kind: 'takedown', title: 'Take down ended promo tickets', where: where.sort() });
+    where.sort();
+    add({ day, slot: 'evening', kind: 'takedown', title: 'Take down promo tickets ending today', subtitle: list(where), body: { where }, keys: where.map((w) => 'T:' + w) });
   }
-  const order = { setup: 0, midchange: 1, print: 2, sels: 3, special_off: 4, active_off: 5, takedown: 6, special_on: 7, active_on: 8 };
-  return tasks.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : order[a.kind] - order[b.kind]));
+
+  const order = { sels: 0, special_on: 1, active_on: 2, setup: 3, midchange: 4, print: 5, stockcheck: 6, special_off: 7, active_off: 8, takedown: 9 };
+  tasks.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : order[a.kind] - order[b.kind] || a.sort - b.sort));
+  tasks.forEach((t, n) => { t.sort = n; t.keys = [...new Set(t.keys)]; });
+  return { tasks, pictures };
 }

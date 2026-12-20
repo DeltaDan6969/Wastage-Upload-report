@@ -35,7 +35,8 @@
 
   <section class="card" id="uploadCard" hidden>
     <h1 id="storeName">Upload the promo book</h1>
-    <p class="muted">The whole month's promo book, as one PDF. Large files are fine.</p>
+    <p class="muted">The whole month's promo book, as one PDF. Large files are fine. Floorlight turns it into dated jobs:
+      set-up days, SEL changes, one-week specials on and off, and tickets to take down.</p>
 
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose the promo book PDF">
       <input type="file" id="file" accept="application/pdf,.pdf" hidden>
@@ -52,16 +53,50 @@
 
     <p class="error" id="uploadError" hidden></p>
 
+    <div id="preview" hidden>
+      <h2 id="pvTitle">Check before sending</h2>
+      <dl class="facts" id="pvFacts"></dl>
+
+      <h2>Your store</h2>
+      <div class="settings">
+        <label>Ends and stands are set up on
+          <select id="setSetupDay">
+            <option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option>
+            <option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option>
+          </select>
+        </label>
+        <label>Store size in the floor stack table
+          <select id="setSize">
+            <option value="">Not set: list every stack</option>
+            <option>Extra Large</option><option>Large</option><option>Medium</option><option>Small</option>
+            <option>Extra Small</option><option>Micro</option><option>Compact</option>
+          </select>
+        </label>
+        <label class="check"><input type="checkbox" id="setFins"> The store has aisle fins</label>
+        <div class="label">Ends and stands the store doesn't use <span class="muted small">(tap to change)</span></div>
+        <div class="chips" id="setSkip"></div>
+      </div>
+
+      <h2>Tasks Floorlight will add</h2>
+      <div id="pvDays" class="days"></div>
+      <p class="error" id="sendError" hidden></p>
+      <div class="row">
+        <button type="button" class="primary" id="sendBtn">Send to Floorlight</button>
+        <button type="button" class="plain" id="cancelBtn">Choose another file</button>
+      </div>
+    </div>
+
     <div id="done" hidden>
       <div class="done-tick">✓</div>
       <h2>Sent to Floorlight</h2>
       <dl class="facts" id="doneFacts"></dl>
-      <button type="button" class="plain" id="againBtn">Upload another file</button>
+      <p class="muted small">Staff see each day's promo jobs on the Today screen. Managers see the whole month in Admin › Promotions.</p>
+      <button type="button" class="plain" id="againBtn">Upload another book</button>
     </div>
   </section>
 
-  <p class="foot muted small">The PDF is read on this device. Floorlight gets the text of each page and a small picture of it;
-    the file itself is not uploaded. <a href="./">Upload a wastage report instead</a></p>
+  <p class="foot muted small">The PDF is read on this device. Floorlight gets the jobs, the pictures of each end and ticket,
+    and the text of each page; the file itself is not uploaded. <a href="./">Upload a wastage report instead</a></p>
 </main>
 
 <script type="module" src="js/promo.js"></script>
