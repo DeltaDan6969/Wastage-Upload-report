@@ -448,11 +448,18 @@ export function planTasks(plan, settings = {}) {
     add({ day: setDay, slot: 'day', kind: 'print', title: `Print the ${pt.code} SELs`,
       subtitle: `Promotional Labels: the "P${plan.period} from launch" set. Not before ${shortDay(setDay)}.`, body: { part: pt.code } });
     const sections = pt.sections.map((x) => x.name);
-    add({ day: pt.live, slot: 'morning', kind: 'sels', title: `Change SELs for ${pt.code}`, subtitle: list(sections, 6),
+    const finKey = fins && pt.aisleFins ? ['S:Aisle fins'] : [];
+    add({ day: pt.live, slot: 'morning', kind: 'sels', title: `Put up the ${pt.code} SELs`, subtitle: list(sections, 6),
       body: { part: pt.code, name: pt.name, sections: pt.sections, aisle_fins: fins && pt.aisleFins,
-        steps: ['Take down all dated promotion SELs on these sections', 'Put up all the promotion SELs you printed',
-                'Take down any permanent offers that have ended'] },
-      keys: [...sections.map((n) => 'S:' + n), ...(fins && pt.aisleFins ? ['S:Aisle fins'] : [])] });
+        steps: ['Put up all the promotion SELs you printed on these sections', 'Take down any permanent offers that have ended'] },
+      keys: [...sections.map((n) => 'S:' + n), ...finKey] });
+    // The part's SELs come off on the evening it ends (a Wednesday in the book), before closing.
+    if (pt.ends) add({ day: pt.ends, slot: 'evening', kind: 'sels_off', title: `Take off the ${pt.code} SELs`,
+      subtitle: `Ran ${shortDay(pt.live)} to ${shortDay(pt.ends)}. ${list(sections, 4)}`,
+      body: { part: pt.code, name: pt.name, sections: pt.sections, aisle_fins: fins && pt.aisleFins,
+        steps: [`Take down the ${pt.code} promotion SELs on these sections before closing`,
+                ...(finKey.length ? ['Check supplier aisle fins and remove any past their offer end / display until date'] : [])] },
+      keys: [...sections.map((n) => 'S:' + n), ...finKey] });
   }
 
   // Changes part-way through ("CHANGING THURSDAY 3 DECEMBER"), set up on the set-up day before.
@@ -507,7 +514,7 @@ export function planTasks(plan, settings = {}) {
     add({ day, slot: 'evening', kind: 'takedown', title: 'Take down promo tickets ending today', subtitle: list(where), body: { where }, keys: where.map((w) => 'T:' + w) });
   }
 
-  const order = { sels: 0, special_on: 1, active_on: 2, setup: 3, midchange: 4, print: 5, stockcheck: 6, special_off: 7, active_off: 8, takedown: 9 };
+  const order = { sels: 0, special_on: 1, active_on: 2, setup: 3, midchange: 4, print: 5, stockcheck: 6, special_off: 7, active_off: 8, sels_off: 9, takedown: 10 };
   tasks.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : order[a.kind] - order[b.kind] || a.sort - b.sort));
   tasks.forEach((t, n) => { t.sort = n; t.keys = [...new Set(t.keys)]; });
   return { tasks, pictures };
