@@ -362,8 +362,16 @@ export function region(page, x, y) {
 
 /** True when a location is on the store's leave-out list ("Gondola End 1", "Dump Bin"...). */
 export function skipped(where, skip) {
-  const w = where.toLowerCase();
-  return skip.some((s) => { s = s.toLowerCase().trim(); return s && (w === s || w.startsWith(s + ' ') || (/^dump bin/.test(s) && /^dump bin/.test(w))); });
+  // Compared without spaces: the book writes both "Wine Hotspot" and "Wine Hot Spot".
+  const flat = (x) => x.toLowerCase().replace(/\s+/g, '');
+  const w = flat(where);
+  return skip.some((s) => {
+    s = flat(s);
+    if (!s) return false;
+    if (s.startsWith('dumpbin')) return w.startsWith('dumpbin');
+    // "Gondola End 1" must not catch "Gondola End 12": the next character can't be a digit.
+    return w === s || (w.startsWith(s) && !(/\d$/.test(s) && /\d/.test(w[s.length])));
+  });
 }
 
 /** The set-up day for a change: the last set-up weekday before it (the day before if the change is on that weekday). */
