@@ -210,7 +210,7 @@ export function readPromoBook(pages) {
       if (!from || !to || daysBetween(from, to) > 8) continue;
       const items = [];
       for (let k = i + 1; k < Math.min(r.length, i + 8); k++) {
-        const mm = /^(.+?)\s*\((\d{6})\)\s*-\s*(£[\d.]+|\d+p)/.exec(r[k].text);
+        const mm = /^(.+?)\s*\((\d{6})\)\s*-\s*((?:any\s+)?(?:\d+\s+for\s+)?(?:£[\d.]+|\d+p))/i.exec(r[k].text);
         if (mm) items.push({ name: clean(mm[1]), code: mm[2], price: mm[3] });
       }
       if (items.length) activeSells.push({ page: p.page, from, to, items, y: r[i].y });
