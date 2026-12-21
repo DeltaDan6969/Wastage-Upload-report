@@ -1,7 +1,7 @@
 // Floorlight promo book upload page.
 // Reads the promo book PDF in the browser and sends each page's text (with positions) and a small picture of it.
 import * as pdfjs from '../vendor/pdfjs/pdf.min.mjs';
-import { readPromoBook, planTasks, shortDay } from './promo-book.js?v=20261220b';
+import { readPromoBook, planTasks, shortDay } from './promo-book.js?v=20261221a';
 
 // The publishable key is meant to be public (the same one the apps use). Never put a secret key here.
 const SUPABASE_URL = 'https://hffzcfzdjzncooowvajx.supabase.co';

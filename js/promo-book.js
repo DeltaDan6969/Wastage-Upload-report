@@ -314,6 +314,12 @@ export function readPromoBook(pages) {
     }
   }
 
+  // An active sell's picture stops just above the next one on the same page (they are stacked down the page).
+  for (const a of activeSells) {
+    const nextBelow = activeSells.filter((o) => o.page === a.page && o.y < a.y - 20).sort((p1, p2) => p2.y - p1.y)[0];
+    if (nextBelow) a.box.y2 = Math.max(a.box.y2, nextBelow.y + 30);
+  }
+
   // ---- One-week specials: tickets that are only up for a week or so ----
   const specials = [];
   for (const l of labels) {
@@ -355,8 +361,33 @@ export function region(page, x, y) {
   const below = heads.filter((h) => h.y < y - 5 && fits(h)).sort((a, b) => b.y - a.y)[0];
   const split = heads.some((h) => Math.abs(h.y - (above?.y ?? -99)) < 8 && side(h) !== side(above || h)) || (above && side(above) !== 'both');
   return {
-    x1: split ? (mine === 'left' ? 20 : mid - 10) : 20, x2: split ? (mine === 'left' ? mid + 10 : page.width - 20) : page.width - 20,
+    x1: split ? (mine === 'left' ? 20 : mid - 30) : 20, x2: split ? (mine === 'left' ? mid + 10 : page.width - 20) : page.width - 20,
     y1: above ? Math.min(page.height - 10, above.y + 22) : page.height - 40, y2: below ? below.y + 18 : 55,
+  };
+}
+
+/**
+ * Window posters and other big tickets have a number badge ("1b", "2c") at their top-left and their small print
+ * (the label) at the bottom. Cut from the badge down to the small print, up to the next badge across, so the
+ * picture shows that poster and not the whole page. Null when the ticket has no badge above it.
+ */
+export function ticketBox(page, x, y, labels = []) {
+  if (!page?.items) return null;
+  const badges = page.items.filter((i) => i[3] >= 9 && /^\d{1,2}[a-z]$/i.test(String(i[4]).trim()))
+    .map(([bx, by]) => ({ x: bx, y: by }));
+  // A poster is at most about 260pt wide and 320pt tall on the page: small print further away belongs to something else.
+  const owner = (lx, ly) => badges.filter((b) => b.y > ly && b.y - ly < 320 && b.x <= lx + 5 && lx - b.x < 260).sort((a, b) => b.x - a.x || a.y - b.y)[0];
+  const b = owner(x, y);
+  if (!b) return null;
+  const next = badges.filter((o) => o !== b && o.x > b.x + 20 && Math.abs(o.y - b.y) < 60).sort((a, c) => a.x - c.x)[0];
+  // Every label under the same badge (a poster can have a smaller one in front): the picture covers them all.
+  const mine = labels.filter((l) => l.page === page.page && owner(l.x, l.y) === b);
+  const items = page.items.filter((i) => mine.some((l) => Math.abs(i[0] - l.x) < 1 && Math.abs(i[1] - l.y) < 1));
+  const right = Math.max(b.x + 225, x + 20, ...items.map((i) => i[0] + i[2] + 15), ...mine.map((l) => l.x + 20));
+  const bottom = Math.min(y, ...mine.map((l) => l.y)) - 12;
+  return {
+    x1: Math.max(10, b.x - 10), x2: Math.min(next ? next.x - 8 : page.width - 10, right),
+    y1: Math.min(page.height - 5, b.y + 18), y2: Math.max(5, bottom),
   };
 }
 
@@ -479,7 +510,8 @@ export function planTasks(plan, settings = {}) {
   // One-week specials: on the morning they start, off the evening they end (before closing).
   for (const s of plan.specials.filter((x) => !skipped(x.where, skip))) {
     const d = plan.displays.find((d) => d.page === s.page && s.where.toLowerCase().replace('hot spot', 'hotspot').startsWith(d.where.toLowerCase()));
-    const box = d ? d.box : region(plan.pageSizes[s.page], s.x, s.y);
+    // A poster with a number badge ("2c") is cut on its own; otherwise the display, or the part of the page it sits in.
+    const box = ticketBox(plan.pageSizes[s.page], s.x, s.y, plan.labels) || (d ? d.box : region(plan.pageSizes[s.page], s.x + 25, s.y));   // +25: the middle of the small print, not its start
     const picture = pic(`S:${s.page}:${s.where}`, s.page, box);
     const body = { where: s.where, from: s.from, until: s.until, picture, page: s.page };
     add({ day: s.from, slot: 'morning', kind: 'special_on', title: `One-week special on: ${s.where}`, subtitle: `Until ${shortDay(s.until)}. ${offNote(s.until)}`, body });
