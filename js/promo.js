@@ -1,7 +1,7 @@
 // Floorlight promo book upload page.
 // Reads the promo book PDF in the browser and sends each page's text (with positions) and a small picture of it.
 import * as pdfjs from '../vendor/pdfjs/pdf.min.mjs';
-import { readPromoBook, planTasks, shortDay } from './promo-book.js?v=20261222c';
+import { readPromoBook, planTasks, shortDay } from './promo-book.js?v=20261222d';
 
 // The publishable key is meant to be public (the same one the apps use). Never put a secret key here.
 const SUPABASE_URL = 'https://hffzcfzdjzncooowvajx.supabase.co';
@@ -184,7 +184,6 @@ function locations() {
 }
 
 function fillSettings() {
-  $('setSetupDay').value = String(settings.setup_day ?? 2);
   $('setSize').value = settings.stack_size || '';
   $('setFins').checked = !!settings.aisle_fins;
   $('setSkip').replaceChildren(...locations().map((w) => {
@@ -198,7 +197,7 @@ function fillSettings() {
   }));
 }
 
-for (const [id, key, get] of [['setSetupDay', 'setup_day', (el) => +el.value], ['setSize', 'stack_size', (el) => el.value], ['setFins', 'aisle_fins', (el) => el.checked]]) {
+for (const [id, key, get] of [['setSize', 'stack_size', (el) => el.value], ['setFins', 'aisle_fins', (el) => el.checked]]) {
   document.getElementById(id).addEventListener('change', (ev) => { if (settings) { settings[key] = get(ev.target); preview(); } });
 }
 

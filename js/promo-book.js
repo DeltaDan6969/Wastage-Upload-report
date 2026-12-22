@@ -408,11 +408,9 @@ export function skipped(where, skip) {
   });
 }
 
-/** The set-up day for a change: the last set-up weekday before it (the day before if the change is on that weekday). */
-export function setUpDayFor(change, setUpDay = 2) {
-  const wd = new Date(change + 'T12:00:00Z').getUTCDay();
-  const back = (wd - setUpDay + 7) % 7;
-  return addDays(change, back === 0 ? -1 : -back);
+/** The set-up day for a change: the day before it goes live (normally a Tuesday, but not round Christmas). */
+export function setUpDayFor(change) {
+  return addDays(change, -1);
 }
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -439,7 +437,6 @@ function stackName(fs) {
 
 /**
  * Turns a book into the tasks Floorlight stores, using the store's settings:
- *  setup_day: the weekday ends and stands go up (2 = Tuesday); each change is set up on the last such day before it.
  *  skip: locations the store doesn't use ("Gondola End 1", "Dump Bin").
  *  stack_size: the store's column in the floor stack table ("Small"); empty = list every stack with its sizes.
  *  aisle_fins: add the aisle fins check to SEL changes.
@@ -447,7 +444,7 @@ function stackName(fs) {
  * slot: morning (before opening), day, evening (before closing).
  */
 export function planTasks(plan, settings = {}) {
-  const setUpDay = settings.setup_day ?? 2, skip = settings.skip || [], size = settings.stack_size || '', fins = !!settings.aisle_fins;
+  const skip = settings.skip || [], size = settings.stack_size || '', fins = !!settings.aisle_fins;
   const tasks = [], pictures = [];
   let sort = 0;
   const add = (t) => tasks.push({ sort: sort++, subtitle: '', body: {}, keys: ['done'], ...t });
@@ -460,7 +457,7 @@ export function planTasks(plan, settings = {}) {
 
   for (const pt of plan.parts) {
     if (!pt.live) continue;
-    const setDay = setUpDayFor(pt.live, setUpDay);
+    const setDay = setUpDayFor(pt.live);
     const ends = plan.displays.filter((d) => d.part === pt.code && (!d.changeDay || d.changeDay === pt.live) && !skipped(d.where, skip)
       && (d.shelves.length || d.labels.length));
     const stacks = plan.floorStacks.filter((f) => f.part === pt.code && !skipped(f.kind, skip) && (stackFor(f, size) || f.selected));
@@ -471,7 +468,7 @@ export function planTasks(plan, settings = {}) {
         subtitle: list([...ends.map((d) => d.where), ...(stacks.length ? [`${stacks.length} floor stack${stacks.length === 1 ? '' : 's'} and stands`] : [])]),
         body: { part: pt.code, change: pt.live, displays: ends.map(displayBody), stacks: stackBody },
         keys: [...ends.map((d) => 'L:' + d.where), ...stackBody.map((f) => 'F:' + f.id)] });
-      // Stock check the Friday before (4 days before a Tuesday set-up): everything going on the ends and stacks.
+      // Stock check 4 days before the set-up (the Friday before a Tuesday set-up): everything going on the ends and stacks.
       const prods = [];
       for (const d of ends) for (const sh of d.shelves) for (const p of sh.products) if (!prods.some((x) => x.code === p.code)) prods.push({ code: p.code, name: p.name, where: d.where });
       for (const f of stackBody) for (const p of f.products) if (!prods.some((x) => x.code === p.code)) prods.push({ code: p.code, name: p.name, where: f.name });
@@ -480,7 +477,7 @@ export function planTasks(plan, settings = {}) {
         body: { part: pt.code, setup: setDay, products: prods }, keys: prods.map((p) => 'P:' + p.code) });
     }
     add({ day: setDay, slot: 'day', kind: 'print', title: `Print the ${pt.code} SELs`,
-      subtitle: `Promotional Labels: the "P${plan.period} from launch" set. Not before ${shortDay(setDay)}.`, body: { part: pt.code } });
+      subtitle: `Promotional Labels: the "P${plan.period} from launch" set. Not before ${shortDay(setDay)}; they go on the shelf ${shortDay(pt.live)}.`, body: { part: pt.code } });
     const sections = pt.sections.map((x) => x.name);
     const finKey = fins && pt.aisleFins ? ['S:Aisle fins'] : [];
     add({ day: pt.live, slot: 'morning', kind: 'sels', title: `Put up the ${pt.code} SELs`, subtitle: list(sections, 6),
@@ -501,7 +498,7 @@ export function planTasks(plan, settings = {}) {
   for (const day of mids) {
     const ds = plan.displays.filter((d) => d.changeDay === day && !skipped(d.where, skip));
     if (!ds.length) continue;
-    add({ day: setUpDayFor(day, setUpDay), slot: 'day', kind: 'midchange', title: `Set up for the ${shortDay(day)} change`,
+    add({ day: setUpDayFor(day), slot: 'day', kind: 'midchange', title: `Set up for the ${shortDay(day)} change`,
       subtitle: list(ds.map((d) => d.where)), body: { part: ds[0].part, change: day, displays: ds.map(displayBody), stacks: [] },
       keys: ds.map((d) => 'L:' + d.where) });
   }
