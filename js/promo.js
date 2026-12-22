@@ -90,6 +90,8 @@ async function start() {
     const stores = (await rpc('my_stores')).filter((s) => s.usable);
     if (!stores.length) { saveSession(null); screen('signInCard'); return error('signInError', new Error('This login isn\'t part of a store that can use Floorlight.')); }
     if (stores.length === 1) return openStore(stores[0]);
+    const kept = stores.find((s) => s.id === sessionStorage.getItem('fl_store'));
+    if (kept) return openStore(kept);
     $('storeList').replaceChildren(...stores.map((s) => {
       const b = document.createElement('button'); b.type = 'button';
       b.textContent = s.name + (s.store_number ? ` (${s.store_number})` : '');
@@ -99,7 +101,7 @@ async function start() {
   } catch (e) { saveSession(null); screen('signInCard'); error('signInError', e); }
 }
 
-function openStore(s) { store = s; screen('uploadCard'); reset(); $('storeName').textContent = `Promo book · ${s.name}`; }
+function openStore(s) { store = s; sessionStorage.setItem('fl_store', s.id); screen('uploadCard'); reset(); $('storeName').textContent = `Promo book · ${s.name}`; }
 
 function reset() {
   if (book?.pdf) book.pdf.destroy();
@@ -285,7 +287,7 @@ $('signInForm').addEventListener('submit', async (ev) => {
 $('signOut').addEventListener('click', async () => {
   if (busy) return;
   try { if (session) await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access}` } }); } catch {}
-  saveSession(null); store = null; reset(); screen('signInCard');
+  sessionStorage.removeItem('fl_store'); saveSession(null); store = null; reset(); screen('signInCard');
 });
 
 window.addEventListener('beforeunload', (e) => { if (busy) { e.preventDefault(); e.returnValue = ''; } });

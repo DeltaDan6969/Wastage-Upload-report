@@ -72,7 +72,8 @@ function error(id, e) { const el = $(id); el.textContent = e ? friendly(e) : '';
 
 // ---- Screens ----
 function screen(name) {
-  for (const id of ['signInCard', 'storeCard', 'uploadCard']) show(id, id === name);
+  for (const id of ['signInCard', 'storeCard', 'menuCard', 'uploadCard']) show(id, id === name);
+  show('wasteFoot', name === 'uploadCard');
   show('who', name !== 'signInCard');
   $('whoText').textContent = session?.email || '';
 }
@@ -82,7 +83,11 @@ async function start() {
   try {
     const stores = (await rpc('my_stores')).filter((s) => s.usable);
     if (!stores.length) { saveSession(null); screen('signInCard'); return error('signInError', new Error('This login isn\'t part of a store that can use Floorlight.')); }
+    show('changeStore', stores.length > 1);
     if (stores.length === 1) return openStore(stores[0]);
+    // The store picked earlier (here or on another tool page) is kept for this visit.
+    const kept = stores.find((s) => s.id === sessionStorage.getItem('fl_store'));
+    if (kept) return openStore(kept);
     $('storeList').replaceChildren(...stores.map((s) => {
       const b = document.createElement('button'); b.type = 'button';
       b.textContent = s.name + (s.store_number ? ` (${s.store_number})` : '');
@@ -94,8 +99,15 @@ async function start() {
   }
 }
 
-async function openStore(s) {
+function openStore(s) {
   store = s;
+  sessionStorage.setItem('fl_store', s.id);
+  $('menuStore').textContent = s.name;
+  if (location.hash === '#wastage') openWaste(); else screen('menuCard');
+}
+
+async function openWaste() {
+  const s = store;
   screen('uploadCard');
   resetUpload();
   $('storeName').textContent = s.name;
@@ -214,6 +226,7 @@ $('signInForm').addEventListener('submit', async (ev) => {
 
 $('signOut').addEventListener('click', async () => {
   try { if (session) await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: 'POST', headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${session.access}` } }); } catch {}
+  sessionStorage.removeItem('fl_store');
   saveSession(null); store = null; info = null; resetUpload(); screen('signInCard');
 });
 
@@ -229,3 +242,8 @@ $('cancelBtn').addEventListener('click', resetUpload);
 $('againBtn').addEventListener('click', resetUpload);
 
 start();
+
+$('goWaste').addEventListener('click', () => { history.pushState(null, '', '#wastage'); openWaste(); });
+$('backMenu').addEventListener('click', (e) => { e.preventDefault(); history.pushState(null, '', './'); resetUpload(); screen('menuCard'); });
+window.addEventListener('popstate', () => { if (!store) return; if (location.hash === '#wastage') openWaste(); else { resetUpload(); screen('menuCard'); } });
+$('changeStore').addEventListener('click', () => { sessionStorage.removeItem('fl_store'); store = null; start(); });

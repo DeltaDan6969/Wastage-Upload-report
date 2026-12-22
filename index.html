@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Floorlight · Upload wastage report</title>
-<link rel="stylesheet" href="css/site.css">
+<title>Floorlight · Store tools</title>
+<link rel="stylesheet" href="css/site.css?v=20261222f">
 </head>
 <body>
 <header class="bar">
@@ -19,8 +19,8 @@
 <main>
   <!-- Sign in -->
   <section class="card" id="signInCard" hidden>
-    <h1>Upload a wastage report</h1>
-    <p class="muted">Sign in with your Floorlight login: the store's email and password, or your own if you have one.</p>
+    <h1>Floorlight store tools</h1>
+    <p class="muted">Upload the wastage report and promo book, and print shelf labels. Sign in with your Floorlight login: the store's email and password, or your own if you have one.</p>
     <form id="signInForm" autocomplete="on">
       <label>Email<input type="email" id="email" autocomplete="username" required></label>
       <label>Password<input type="password" id="password" autocomplete="current-password" required></label>
@@ -35,8 +35,24 @@
     <div id="storeList" class="list"></div>
   </section>
 
+  <!-- Menu -->
+  <section class="card" id="menuCard" hidden>
+    <h1 id="menuStore">Store tools</h1>
+    <p class="muted">What do you want to do?</p>
+    <div class="menu">
+      <button type="button" class="tile" id="goWaste"><span class="ico">🗑</span><span><b>Upload wastage report</b>
+        <small>The evening wastage report from the till</small></span></button>
+      <a class="tile" href="promo.html"><span class="ico">📣</span><span><b>Upload promo book</b>
+        <small>Turns the promo PDF into jobs for each end</small></span></a>
+      <a class="tile" href="sels.html"><span class="ico">🏷</span><span><b>Shelf labels</b>
+        <small>Make and print your own SELs, with barcodes</small></span></a>
+    </div>
+    <button type="button" class="plain" id="changeStore" hidden>Change store</button>
+  </section>
+
   <!-- Upload -->
   <section class="card" id="uploadCard" hidden>
+    <a class="back" href="./" id="backMenu">← Menu</a>
     <h1 id="storeName">Upload a wastage report</h1>
     <p class="muted" id="lastUpload"></p>
 
@@ -75,11 +91,11 @@
     </div>
   </section>
 
-  <p class="foot muted small">Products starting with the store's leave-out words (such as “OW”) are not sent.
+  <p class="foot muted small" id="wasteFoot" hidden>Products starting with the store's leave-out words (such as “OW”) are not sent.
     Sending the same report twice is fine: lines already in Floorlight are skipped.
-    <a href="promo.html">Upload the promo book</a></p>
+    <a href="promo.html">Upload the promo book</a> · <a href="sels.html">Shelf labels</a></p>
 </main>
 
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.js?v=20261222f"></script>
 </body>
 </html>

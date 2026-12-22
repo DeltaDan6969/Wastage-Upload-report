@@ -1,0 +1,67 @@
+/* Shelf labels (SELs). The label sheet is A4 with 24 labels, 3 across and 8 down, no margins:
+   each label is 70 mm x 37.125 mm. Everything on a label is sized in mm so it prints exactly. */
+@font-face { font-family: 'SEL Price'; src: url('../vendor/fonts/ArchivoBlack-latin.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'SEL Name'; src: url('../vendor/fonts/Arimo-latin.woff2') format('woff2'); font-display: block; }
+
+main { max-width: 640px; }
+
+.sel-head, .sel-row { display: grid; grid-template-columns: 1fr 84px 130px 56px 30px; gap: 8px; align-items: center; }
+@media (max-width: 560px) {
+  .sel-head { display: none; }
+  .sel-row { grid-template-columns: 1fr 84px 30px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+  .sel-row input:nth-of-type(1) { grid-column: 1 / 3; }
+  .sel-row .x { grid-row: 1; grid-column: 3; }
+  .sel-row input:nth-of-type(2) { grid-column: 1; grid-row: 2; }
+  .sel-row input:nth-of-type(3) { grid-column: 1 / 3; grid-row: 3; }
+  .sel-row input:nth-of-type(4) { grid-column: 2; grid-row: 2; }
+}
+.sel-info { grid-column: 1 / -1; font-size: 12px; color: var(--muted); margin-top: -4px; }
+.sel-info:empty { display: none; }
+.sel-info.err { color: var(--red); }
+.sel-head { margin-top: 18px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.sel-rows { display: grid; gap: 8px; margin-top: 6px; }
+.sel-row input { width: 100%; margin: 0; padding: 10px 10px; font: inherit; border: 1px solid var(--border); border-radius: 10px; background: #fff; }
+.sel-row input.bad { border-color: var(--red); background: #FDECEA; }
+.sel-row .x { border: 0; background: none; font-size: 22px; color: var(--muted); padding: 0; height: 40px; }
+.sel-row .x:hover { color: var(--red); }
+.sel-note { grid-column: 1 / -1; color: var(--red); font-size: 13px; margin-top: -4px; }
+
+.picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: 180px; padding: 6px;
+  border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+.picker button { height: 20px; border: 1px solid var(--border); border-radius: 3px; background: #fff; font-size: 10px; padding: 0; color: var(--muted); }
+.picker button.used { background: #EFE9E1; color: #B8AE9F; }
+.picker button.start { background: var(--amber); border-color: var(--amber); color: #fff; font-weight: 700; }
+
+.previews { display: grid; gap: 14px; }
+.preview { width: 100%; aspect-ratio: 210 / 297; overflow: hidden; position: relative; border: 1px solid var(--border);
+  box-shadow: 0 2px 10px rgba(0,0,0,.08); background: #fff; }
+.preview .sheet { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.tip { margin-top: 14px; background: var(--amber-soft); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+
+/* ---- The sheet ---- */
+.sheet { width: 210mm; height: 297mm; display: grid; grid-template-columns: repeat(3, 70mm); grid-template-rows: repeat(8, 37.125mm);
+  background: #fff; overflow: hidden; }
+.sel { position: relative; width: 70mm; height: 37.125mm; overflow: hidden; color: #000; }
+.preview .sel { outline: 0.2mm dashed #D9D2C7; outline-offset: -0.1mm; }
+.preview .sel.blank { background: #F6F2EC; }
+.sel .name { position: absolute; left: 3.8mm; top: 5.2mm; width: 32mm; font-family: 'SEL Name', Arial, Helvetica, sans-serif;
+  font-size: 11pt; line-height: 1.18; color: #333; overflow-wrap: break-word; }
+.sel .price { position: absolute; right: 5.6mm; bottom: 9.1mm; font-family: 'SEL Price', 'Arial Black', Arial, sans-serif;
+  font-size: 37pt; line-height: 1; letter-spacing: 0.1mm; white-space: nowrap; color: #000; }
+
+/* Barcode digits and product code, then the bars, bottom left (as on the store's own labels). */
+.sel .nums { position: absolute; left: 4.2mm; top: 26.3mm; width: 29.5mm; display: flex; justify-content: space-between;
+  font-family: 'SEL Name', Arial, Helvetica, sans-serif; font-size: 5.6pt; line-height: 1; color: #222; letter-spacing: 0.05mm; }
+.sel .bars { position: absolute; left: 4.2mm; top: 28.6mm; fill: #000; }
+
+.print-only { display: none; }
+
+@page { size: A4 portrait; margin: 0; }
+@media print {
+  html, body { background: #fff; margin: 0; padding: 0; }
+  body > *:not(#print) { display: none !important; }
+  #print { display: block; }
+  #print .sheet { break-after: page; page-break-after: always; }
+  #print .sheet:last-child { break-after: auto; page-break-after: auto; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

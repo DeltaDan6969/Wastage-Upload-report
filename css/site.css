@@ -66,3 +66,12 @@ select { display: block; width: 100%; margin-top: 6px; padding: 11px 12px; font:
 .task .slot { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 99px; padding: 1px 7px; margin-right: 6px; }
 .slot.morning { background: #E8F5E9; color: var(--green); } .slot.evening { background: #FDECEA; color: var(--red); } .slot.day { background: #F1E8DA; color: var(--amber-dark); }
 .task .sub { color: var(--muted); font-size: 13px; }
+.menu { display: grid; gap: 12px; margin-top: 16px; }
+.tile { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 16px 18px; border: 1px solid var(--border);
+  border-radius: 16px; background: #fff; color: var(--text); text-decoration: none; font: inherit; cursor: pointer; }
+.tile:hover, .tile:focus-visible { border-color: var(--amber); background: var(--amber-soft); }
+.tile .ico { font-size: 28px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; background: var(--amber-soft); flex: none; }
+.tile b { display: block; font-size: 17px; }
+.tile small { display: block; color: var(--muted); margin-top: 2px; font-size: 13px; }
+.back { display: inline-block; margin-bottom: 8px; color: var(--muted); text-decoration: none; font-weight: 600; font-size: 14px; }
+.back:hover { color: var(--text); }
