@@ -89,9 +89,12 @@ export function readPromoBook(pages) {
   const parts = [];
   for (const p of pages) {
     const r = rows(p);
-    if (!r.length || !/^PROMOTION NEWS/.test(r[0].text)) continue;
+    // Cover page: "PROMOTION NEWS" near the top (any case, may say "PROMOTIONS NEWS" or "PROMO NEWS")
+    const head = r.slice(0, 3).findIndex((x) => /^\s*PROMO(?:TIONS?)?\s+NEWS/i.test(x.text));
+    if (head < 0) continue;
+    if (head > 0) r.unshift(r.splice(head, 1)[0]);
     const t = r.map((x) => x.text).join(' ');
-    const code = /\b(\d{1,2}[A-Z])\b/.exec(t)?.[1];
+    const code = /\b(\d{1,2}[A-Z])\b/.exec(t)?.[1] || /\b(\d{1,2})\s*([A-D])\b/.exec(t)?.slice(1).join('');
     const franchise = /FRANCHISE STORES LIVE:(.*?)(?:•|COMPANY STORES)/i.exec(t)?.[1] || '';
     const company = /COMPANY STORES LIVE:(.*?)(?:Promotion SELs|WHAT TO KEEP|$)/i.exec(t)?.[1] || '';
     const name = r.find((x) => x.y < r[0].y - 5 && x.h >= 12 && !/\d[A-Z]\b|LIVE/.test(x.text))?.text || '';

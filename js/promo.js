@@ -1,7 +1,7 @@
 // Floorlight promo book upload page.
 // Reads the promo book PDF in the browser and sends each page's text (with positions) and a small picture of it.
 import * as pdfjs from '../vendor/pdfjs/pdf.min.mjs';
-import { readPromoBook, planTasks, shortDay } from './promo-book.js?v=20261221a';
+import { readPromoBook, planTasks, shortDay } from './promo-book.js?v=20261222a';
 
 // The publishable key is meant to be public (the same one the apps use). Never put a secret key here.
 const SUPABASE_URL = 'https://hffzcfzdjzncooowvajx.supabase.co';
@@ -67,6 +67,7 @@ function friendly(e) {
   if (/invalid login credentials|invalid_credentials/i.test(m) || e?.code === 'invalid_credentials') return 'That email or password is wrong.';
   if (/email not confirmed/i.test(m)) return 'This login hasn\'t been confirmed yet. Check the email inbox for the link.';
   if (/NOT_A_MEMBER|NOT_ALLOWED/.test(m)) return 'This login can\'t upload for that store.';
+  if (/NO_TEXT/.test(m)) return 'This PDF is only pictures of the pages, with no text the reader can use. Please use the promo book PDF as it was sent to you, not a scan or a photo.';
   if (/NO_PARTS/.test(m)) return 'This doesn\'t look like a promo book: no promotion parts or change dates were found in it.';
   if (/SIGNED_OUT|refresh/i.test(m)) return 'You\'ve been signed out. Please sign in again.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Can\'t reach Floorlight. Check the internet connection and try again.';
@@ -158,6 +159,7 @@ async function readFile(file) {
       pages.push({ page: i, width: r1(vp.width), height: r1(vp.height), items: await pageItems(page) });
       page.cleanup();
     }
+    if (pages.reduce((n, p) => n + p.items.length, 0) < pages.length * 5) throw new Error('NO_TEXT');
     const plan = readPromoBook(pages);
     if (!plan.parts.length) throw new Error('NO_PARTS');
     settings = await rpc('promo_settings', { p_store: store.id }).catch(() => null) || { skip: [], setup_day: 2, aisle_fins: false, stack_size: '' };
