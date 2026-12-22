@@ -514,13 +514,16 @@ export function planTasks(plan, settings = {}) {
   // Tickets on one stand or poster with the same dates are one job ("Event Stand 2, shelves 1 to 4", "Window Poster 1, front and back").
   const baseOf = (w) => w.replace(/\s+(Shelf\s+\w+|Front|Back)$/i, '').trim();
   const groupsS = new Map();
-  for (const s of plan.specials.filter((x) => !skipped(x.where, skip))) {
+  // A ticket code can get caught in the name ("Gondola End 5 P12 GHOTEWS0 Gondola End 5 Shelf 3"): keep the last place named.
+  const tidy = (w) => w.replace(/^.*\sP1?\d\s+[A-Z0-9]{5,}\s+/, '').trim();
+  for (const s0 of plan.specials.filter((x) => !skipped(x.where, skip))) {
+    const s = { ...s0, where: tidy(s0.where) };
     const k = `${baseOf(s.where)}|${s.from}|${s.until}`;
     if (!groupsS.has(k)) groupsS.set(k, []);
     groupsS.get(k).push(s);
   }
   const partsText = (base, ws) => {
-    const shelves = [...new Set(ws.map((w) => /Shelf\s+(\w+)$/i.exec(w)?.[1]).filter(Boolean))];
+    const shelves = [...new Set(ws.map((w) => /Shelf\s+(\w+)$/i.exec(w)?.[1]).filter(Boolean))].sort((x, y) => parseInt(x) - parseInt(y) || x.localeCompare(y));
     const sides = [...new Set(ws.map((w) => /(Front|Back)$/i.exec(w)?.[1]?.toLowerCase()).filter(Boolean))];
     const bits = [];
     if (shelves.length) bits.push(shelves.length === 1 ? `shelf ${shelves[0]}` : `shelves ${shelves.slice(0, -1).join(', ')} and ${shelves.at(-1)}`);
