@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Floorlight · Shelf labels</title>
-<link rel="stylesheet" href="css/site.css?v=20261222f">
-<link rel="stylesheet" href="css/sels.css?v=20261222f">
+<link rel="stylesheet" href="css/site.css?v=20261222g">
+<link rel="stylesheet" href="css/sels.css?v=20261222g">
 </head>
 <body>
 <header class="bar">
@@ -40,11 +40,12 @@
     <p class="muted">Type a name and price for each label. They print on an A4 sheet of 24 labels (3 across, 8 down,
       70 × 37 mm, no margins), in the same layout as the store's own labels.</p>
 
-    <div class="sel-head"><span>Product name</span><span>Price</span><span>Barcode</span><span>How many</span><span></span></div>
+    <div class="sel-head"><span>Product name</span><span>Price</span><span>Barcode no.</span><span>How many</span><span></span></div>
     <div id="rows" class="sel-rows"></div>
     <datalist id="productNames"></datalist>
-    <p class="muted small">Each new product gets a product code when it's saved. Leave Barcode blank and Floorlight makes an
-      in-store one from the code; type the product's own barcode to use that. Start typing a name to pick a product you've made before.</p>
+    <p class="muted small">Each new product gets a product code when it's saved. Each label gets a QR code: leave
+      Barcode no. blank and it holds an in-store number made from the code, or type the number from the product's own
+      barcode to use that. Start typing a name to pick a product you've made before.</p>
     <button type="button" class="plain" id="addRow">+ Add another label</button>
 
     <h2>Where on the sheet to start</h2>
@@ -72,6 +73,7 @@
 <!-- The sheets that actually print. Built in mm, so they print at the exact size. -->
 <div id="print" class="print-only"></div>
 
-<script type="module" src="js/sels.js?v=20261222f"></script>
+<script src="vendor/qrcode/qrcode.js?v=1.4.4"></script>
+<script type="module" src="js/sels.js?v=20261222g"></script>
 </body>
 </html>

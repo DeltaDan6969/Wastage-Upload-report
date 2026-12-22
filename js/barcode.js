@@ -1,4 +1,5 @@
-// EAN-13 and EAN-8 barcodes as SVG, sized in mm for printing. UPC-A (12 digits) is printed as EAN-13 with a leading 0.
+// Product numbers for shelf labels: checks EAN-13 / EAN-8 / UPC-A numbers, and draws them as a QR code (or barcode) in SVG.
+// UPC-A (12 digits) is kept as EAN-13 with a leading 0.
 
 const L = ['0001101', '0011001', '0010011', '0111101', '0100011', '0110001', '0101111', '0111011', '0110111', '0001011'];
 const G = ['0100111', '0110011', '0011011', '0100001', '0011101', '0111001', '0000101', '0010001', '0001001', '0010111'];
@@ -59,5 +60,33 @@ export function barcodeSvg(digits, module = 0.24, height = 4.6) {
       svg.append(r); x += w;
     } else x++;
   }
+  return svg;
+}
+
+/**
+ * A QR code SVG holding `text`, `size` mm square, black on white. Uses qrcode-generator (vendor/qrcode, MIT),
+ * loaded as a plain script before this module. Medium error correction, so a scuffed label still scans.
+ */
+export function qrSvg(text, size = 11) {
+  if (!text || typeof window.qrcode !== 'function') return null;
+  const q = window.qrcode(0, 'M');
+  q.addData(String(text));
+  q.make();
+  const n = q.getModuleCount();
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${n} ${n}`);
+  svg.setAttribute('width', `${size}mm`); svg.setAttribute('height', `${size}mm`);
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  let d = '';
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (!q.isDark(r, c)) continue;
+      let w = 1; while (c + w < n && q.isDark(r, c + w)) w++;
+      d += `M${c} ${r}h${w}v1h-${w}z`; c += w - 1;
+    }
+  }
+  const path = document.createElementNS(ns, 'path'); path.setAttribute('d', d);
+  svg.append(path);
   return svg;
 }

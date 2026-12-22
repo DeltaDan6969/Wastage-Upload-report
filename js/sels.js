@@ -5,12 +5,14 @@
 const SUPABASE_URL = 'https://hffzcfzdjzncooowvajx.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_w1pAVOB9CDAqEQwpET9jxQ_5q5WyyRz';
 
-import { barcodeSvg, cleanBarcode } from './barcode.js?v=20261222f';
+import { qrSvg, cleanBarcode } from './barcode.js?v=20261222g';
 
 const PER_SHEET = 24;
 const MM = 96 / 25.4; // CSS px in a mm
 const LABEL_W = 70, LABEL_H = 37.125;
 const NAME_LEFT = 3.8, NAME_TOP = 5.2, NAME_W = 32, NAME_PT = 11, NAME_MIN_PT = 7, NAME_LINES = 3, NAME_LH = 1.18;
+// The QR code, bottom left, with the product code beside it.
+const QR_LEFT = 3.8, QR_SIZE = 11, QR_BOTTOM = 2.4;
 const PRICE_RIGHT = 5.6, PRICE_BOTTOM = 9.1, PRICE_PT = 37, PRICE_MIN_PT = 14, PRICE_MAX_W = LABEL_W - PRICE_RIGHT - 2.5;
 
 const $ = (id) => document.getElementById(id);
@@ -274,15 +276,16 @@ function makeLabel(l) {
   const n = document.createElement('div'); n.className = 'name'; n.textContent = l.name;
   const p = document.createElement('div'); p.className = 'price'; p.textContent = l.price;
   d.append(n, p);
-  // Bottom left, as on the store's own labels: the barcode digits and product code, with the bars under them.
-  const bars = l.barcode ? barcodeSvg(l.barcode) : null;
-  if (bars || l.code) {
-    const nums = document.createElement('div'); nums.className = 'nums';
-    const a = document.createElement('span'); a.textContent = bars ? cleanBarcode(l.barcode) : '';
-    const b = document.createElement('span'); b.textContent = l.code || '';
-    nums.append(a, b); d.append(nums);
+  // Bottom left: a QR code holding the product's number (its own barcode number, or the in-store one), with the
+  // product code beside it.
+  const num = l.barcode ? cleanBarcode(l.barcode) : '';
+  const qr = num ? qrSvg(num, QR_SIZE) : null;
+  if (qr) { qr.classList.add('qr'); d.append(qr); }
+  if (l.code) {
+    const c = document.createElement('div'); c.className = 'code'; c.textContent = l.code;
+    if (!qr) c.classList.add('alone');
+    d.append(c);
   }
-  if (bars) { bars.classList.add('bars'); d.append(bars); }
   return d;
 }
 
@@ -311,7 +314,8 @@ function fit(d) {
     const left = LABEL_W - PRICE_RIGHT - w;
     const capTop = LABEL_H - PRICE_BOTTOM - h * 0.95;      // where the tops of the figures are (box bottom sits below the line)
     const clearsName = left >= nameRight + 1 || capTop >= nameBottom + 0.5;
-    return w <= PRICE_MAX_W && clearsName;
+    const clearsQr = !d.querySelector('.qr') || left >= QR_LEFT + QR_SIZE + 1;   // the price box comes down beside the QR
+    return w <= PRICE_MAX_W && clearsName && clearsQr;
   };
   p.style.fontSize = ppt + 'pt';
   while (!priceOk() && ppt > PRICE_MIN_PT) { ppt -= 1; p.style.fontSize = ppt + 'pt'; }

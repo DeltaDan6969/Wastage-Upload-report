@@ -56,15 +56,16 @@ open straight on it. Each tool has a "← Menu" link back.
 ## Shelf labels (`sels.html`)
 
 Make and print SELs on an A4 sheet of 24 labels (3 across, 8 down, 70 × 37.125 mm, no margins), in the store's
-label layout: name top left, big price bottom right, barcode digits, product code and barcode bottom left.
+label layout: name top left, big price bottom right, a QR code bottom left with the product code beside it.
 
 - Type a name, price and how many; Enter moves to the next label. Prices are tidied ("4.5" → £4.50, "0.85" → 85p).
 - Each product is saved to Floorlight (`sel_products`, via `sel_product_save`) when you leave its row and gets a
-  product code (900001, 900002, ... per store). Leave Barcode blank for an in-store EAN-13 made from the code
-  (`200000` + code + check digit), or type the product's own EAN-13 / EAN-8 / UPC-A (the check digit is checked).
+  product code (900001, 900002, ... per store). The QR code holds the product's number: leave Barcode no. blank for an
+  in-store EAN-13 number made from the code (`200000` + code + check digit), or type the number from the product's own
+  EAN-13 / EAN-8 / UPC-A barcode (the check digit is checked).
   Typing the name of a saved product brings back its price, barcode and code.
 - Names and prices shrink to fit the label; a note shows if one still won't fit.
 - "Where on the sheet to start" skips labels already used on a part-used sheet.
 - Print at A4, scale 100% / Actual size, margins None, headers and footers off.
 - Fonts: Archivo Black (price) and Arimo (name), both under the SIL Open Font License (`vendor/fonts/`).
-- Barcodes are drawn as SVG by `js/barcode.js`.
+- QR codes are drawn as SVG by `js/barcode.js` with qrcode-generator 1.4.4 (MIT, `vendor/qrcode/`), 11 mm square, medium error correction.

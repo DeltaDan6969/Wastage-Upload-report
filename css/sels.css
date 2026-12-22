@@ -49,10 +49,11 @@ main { max-width: 640px; }
 .sel .price { position: absolute; right: 5.6mm; bottom: 9.1mm; font-family: 'SEL Price', 'Arial Black', Arial, sans-serif;
   font-size: 37pt; line-height: 1; letter-spacing: 0.1mm; white-space: nowrap; color: #000; }
 
-/* Barcode digits and product code, then the bars, bottom left (as on the store's own labels). */
-.sel .nums { position: absolute; left: 4.2mm; top: 26.3mm; width: 29.5mm; display: flex; justify-content: space-between;
-  font-family: 'SEL Name', Arial, Helvetica, sans-serif; font-size: 5.6pt; line-height: 1; color: #222; letter-spacing: 0.05mm; }
-.sel .bars { position: absolute; left: 4.2mm; top: 28.6mm; fill: #000; }
+/* QR code bottom left (11 mm, 2.4 mm up from the bottom edge: matches QR_* in js/sels.js), product code beside it. */
+.sel .qr { position: absolute; left: 3.8mm; bottom: 2.4mm; fill: #000; background: #fff; }
+.sel .code { position: absolute; left: 16mm; bottom: 2.6mm; font-family: 'SEL Name', Arial, Helvetica, sans-serif;
+  font-size: 6.5pt; line-height: 1; color: #222; letter-spacing: 0.05mm; }
+.sel .code.alone { left: 3.8mm; }
 
 .print-only { display: none; }
 
