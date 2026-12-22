@@ -511,14 +511,33 @@ export function planTasks(plan, settings = {}) {
   const offNote = (until) => (offDay(until) === until ? 'Comes off that evening.' : `Comes off ${shortDay(offDay(until))} evening.`);
 
   // One-week specials: on the morning they start, off the evening they end (before closing).
+  // Tickets on one stand or poster with the same dates are one job ("Event Stand 2, shelves 1 to 4", "Window Poster 1, front and back").
+  const baseOf = (w) => w.replace(/\s+(Shelf\s+\w+|Front|Back)$/i, '').trim();
+  const groupsS = new Map();
   for (const s of plan.specials.filter((x) => !skipped(x.where, skip))) {
+    const k = `${baseOf(s.where)}|${s.from}|${s.until}`;
+    if (!groupsS.has(k)) groupsS.set(k, []);
+    groupsS.get(k).push(s);
+  }
+  const partsText = (base, ws) => {
+    const shelves = [...new Set(ws.map((w) => /Shelf\s+(\w+)$/i.exec(w)?.[1]).filter(Boolean))];
+    const sides = [...new Set(ws.map((w) => /(Front|Back)$/i.exec(w)?.[1]?.toLowerCase()).filter(Boolean))];
+    const bits = [];
+    if (shelves.length) bits.push(shelves.length === 1 ? `shelf ${shelves[0]}` : `shelves ${shelves.slice(0, -1).join(', ')} and ${shelves.at(-1)}`);
+    if (sides.length) bits.push(sides.join(' and '));
+    if (ws.includes(base) && shelves.length) bits.unshift('whole stand');
+    return bits.length ? `${base} (${bits.join(', ')})` : base;
+  };
+  for (const group of groupsS.values()) {
+    const s = group[0], base = baseOf(s.where);
+    const where = group.length > 1 ? partsText(base, group.map((g) => g.where)) : s.where;
     const d = plan.displays.find((d) => d.page === s.page && s.where.toLowerCase().replace('hot spot', 'hotspot').startsWith(d.where.toLowerCase()));
     // A poster with a number badge ("2c") is cut on its own; otherwise the display, or the part of the page it sits in.
-    const box = ticketBox(plan.pageSizes[s.page], s.x, s.y, plan.labels) || (d ? d.box : region(plan.pageSizes[s.page], s.x + 25, s.y));   // +25: the middle of the small print, not its start
-    const picture = pic(`S:${s.page}:${s.where}`, s.page, box);
-    const body = { where: s.where, from: s.from, until: s.until, picture, page: s.page };
-    add({ day: s.from, slot: 'morning', kind: 'special_on', title: `One-week special on: ${s.where}`, subtitle: `Until ${shortDay(s.until)}. ${offNote(s.until)}`, body });
-    add({ day: offDay(s.until), slot: 'evening', kind: 'special_off', title: `One-week special off: ${s.where}`, subtitle: `Ran ${shortDay(s.from)} to ${shortDay(s.until)}. Take it down before closing.`, body });
+    const box = (group.length > 1 && d ? d.box : null) || ticketBox(plan.pageSizes[s.page], s.x, s.y, plan.labels) || (d ? d.box : region(plan.pageSizes[s.page], s.x + 25, s.y));   // +25: the middle of the small print, not its start
+    const picture = pic(`S:${s.page}:${group.length > 1 ? base : s.where}`, s.page, box);
+    const body = { where, from: s.from, until: s.until, picture, page: s.page, tickets: group.map((g) => g.where) };
+    add({ day: s.from, slot: 'morning', kind: 'special_on', title: `One-week special on: ${where}`, subtitle: `Until ${shortDay(s.until)}. ${offNote(s.until)}`, body });
+    add({ day: offDay(s.until), slot: 'evening', kind: 'special_off', title: `One-week special off: ${where}`, subtitle: `Ran ${shortDay(s.from)} to ${shortDay(s.until)}. Take it down before closing.`, body });
   }
   for (const a of plan.activeSells) {
     const names = a.items.map((i) => `${i.name} ${i.price}`);
@@ -546,7 +565,7 @@ export function planTasks(plan, settings = {}) {
     for (const w of set) { const m = /^(Shelf Barker|Hanging Sign|TV Listings|Contingency Strip|Window Poster)\b/i.exec(w); if (m) (groups[m[1]] ||= []).push(w); else where.push(w); }
     for (const [g, ws] of Object.entries(groups)) where.push(ws.length > 1 ? `${/s$/.test(g) ? g : g + "s"} (${ws.length})` : ws[0]);
     where.sort();
-    add({ day, slot: 'evening', kind: 'takedown', title: 'Take down promo tickets ending today', subtitle: list(where), body: { where }, keys: where.map((w) => 'T:' + w) });
+    add({ day, slot: 'evening', kind: 'takedown', title: `Take down promo ${plan.period ? 'P' + plan.period + ' ' : ''}tickets ending today`, subtitle: list(where), body: { where }, keys: where.map((w) => 'T:' + w) });
   }
 
   const order = { sels: 0, special_on: 1, active_on: 2, setup: 3, midchange: 4, print: 5, stockcheck: 6, special_off: 7, active_off: 8, sels_off: 9, takedown: 10 };
