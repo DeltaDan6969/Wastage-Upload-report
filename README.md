@@ -76,3 +76,11 @@ The cleaning log and temperature checks from the Floorlight app, for a fortnight
 two weeks), a month or chosen dates. Nothing to upload: the page reads them straight from Floorlight
 (`cleaning_report`, `temp_report`). "Print or save as PDF" opens the browser's print box; choose A4, or Save as PDF
 to keep a copy for inspections. Each printed report ends with a line to sign and date.
+
+## Bus stop posters (`posters.html`)
+
+A4 portrait price posters like the store's own: "ONLY" and the price in the yellow box at the top, the product
+(and optional details) underneath, the offer end date and small print along the bottom. Several posters can be made at
+once, each with a number of copies; each prints on its own A4 sheet. There's a live preview (tap for full size) and
+thumbnails of every poster; text that's too long shrinks to fit, and the page warns if it still doesn't. Posters are
+kept on that device only (localStorage). Fonts: Archivo Black and Arimo (OFL), in `vendor/fonts`.

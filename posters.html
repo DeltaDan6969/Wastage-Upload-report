@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Floorlight · Bus stop posters</title>
+<link rel="stylesheet" href="css/site.css?v=20261223b">
+<link rel="stylesheet" href="css/posters.css?v=20261223b">
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="dot"></span>Floorlight</div>
+  <div class="who" id="who" hidden>
+    <span id="whoText"></span>
+    <button type="button" class="link" id="signOut">Sign out</button>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="signInCard" hidden>
+    <h1>Bus stop posters</h1>
+    <p class="muted">Sign in with your Floorlight login: the store's email and password, or your own if you have one.</p>
+    <form id="signInForm" autocomplete="on">
+      <label>Email<input type="email" id="email" autocomplete="username" required></label>
+      <label>Password<input type="password" id="password" autocomplete="current-password" required></label>
+      <p class="error" id="signInError" hidden></p>
+      <button type="submit" class="primary" id="signInBtn">Sign in</button>
+    </form>
+  </section>
+
+  <section class="card" id="storeCard" hidden>
+    <h1>Which store?</h1>
+    <div id="storeList" class="list"></div>
+  </section>
+
+  <section class="card" id="posterCard" hidden>
+    <a class="back" href="./">← Menu</a>
+    <h1 id="storeName">Bus stop posters</h1>
+    <p class="muted">Make your own A4 bus stop posters: the price goes in the yellow box and the product underneath,
+      like the store's own. Each poster prints on its own A4 sheet. Check the preview before you print.</p>
+
+    <div class="poster-layout">
+      <div class="poster-form">
+        <div class="tabs" id="tabs" role="tablist" aria-label="Posters"></div>
+
+        <label>Price<input type="text" id="fPrice" maxlength="20" placeholder="e.g. 2.95 or 2 for £5" autocomplete="off"></label>
+        <label>Product<textarea id="fName" rows="3" maxlength="140" placeholder="e.g. Boost Energy Red Berry 250ml 4pk"></textarea></label>
+        <label>More details (optional)<textarea id="fExtra" rows="2" maxlength="160" placeholder="e.g. Any 2 for £5. Mix and match"></textarea></label>
+        <div class="two">
+          <label>Above the price<input type="text" id="fTop" maxlength="16" placeholder="ONLY"></label>
+          <label>Offer ends<input type="date" id="fEnds"></label>
+        </div>
+        <label>Small print<input type="text" id="fSmall" maxlength="90"></label>
+        <label>How many copies<input type="number" id="fCopies" min="1" max="20" value="1"></label>
+        <p class="error" id="fitError" hidden></p>
+        <div class="row-buttons">
+          <button type="button" class="plain" id="addBtn">+ Another poster</button>
+          <button type="button" class="plain danger" id="removeBtn">Remove this poster</button>
+        </div>
+      </div>
+
+      <div class="poster-side">
+        <div class="label">Preview</div>
+        <button type="button" class="preview big" id="bigPreview" aria-label="See the poster full size"></button>
+        <p class="muted small">Tap the preview to see it full size.</p>
+      </div>
+    </div>
+
+    <h2>All posters</h2>
+    <p class="muted small" id="summary"></p>
+    <div class="thumbs" id="thumbs"></div>
+
+    <button type="button" class="primary" id="printBtn">Print posters</button>
+    <div class="tip">
+      <b>When the print box opens:</b> paper <b>A4</b>, portrait, scale <b>100%</b> (or “Actual size”), and headers and
+      footers <b>off</b>. Most printers leave a thin white edge, which is hidden by the poster holder.
+    </div>
+  </section>
+
+  <p class="foot muted small">Posters are kept on this device until you remove them.
+    <a href="./">Upload a wastage report</a> · <a href="sels.html">Shelf labels</a></p>
+</main>
+
+<div class="zoom" id="zoom" hidden><div class="zoom-page" id="zoomPage"></div><p>Tap anywhere to close</p></div>
+
+<!-- The pages that actually print. Built in mm, so they print at the exact size. -->
+<div id="print" class="print-only"></div>
+
+<script type="module" src="js/posters.js?v=20261223b"></script>
+</body>
+</html>

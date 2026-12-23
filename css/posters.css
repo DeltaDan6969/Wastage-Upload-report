@@ -1,0 +1,65 @@
+/* Bus stop posters: A4 portrait, a yellow price box at the top, the product underneath. Sized in mm so it prints exactly. */
+@font-face { font-family: 'Poster Price'; src: url('../vendor/fonts/ArchivoBlack-latin.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'Poster Text'; src: url('../vendor/fonts/Arimo-latin.woff2') format('woff2'); font-weight: 400; font-display: block; }
+@font-face { font-family: 'Poster Text'; src: url('../vendor/fonts/Arimo-Bold-latin.woff2') format('woff2'); font-weight: 700; font-display: block; }
+
+main { max-width: 980px; }
+.poster-layout { display: grid; grid-template-columns: 1fr 300px; gap: 24px; align-items: start; margin-top: 8px; }
+@media (max-width: 760px) { .poster-layout { grid-template-columns: 1fr; } .poster-side { max-width: 320px; } }
+.poster-form textarea, .poster-form input[type=number], .poster-form input[type=date] { display: block; width: 100%; margin-top: 6px;
+  padding: 12px 14px; font: inherit; border: 1px solid var(--border); border-radius: 12px; background: #fff; resize: vertical; }
+.poster-form input.bad, .poster-form textarea.bad { border-color: var(--red); background: #FDECEA; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.row-buttons { display: flex; gap: 10px; }
+.row-buttons .plain { width: auto; }
+.plain.danger { color: var(--red); }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.tabs button { border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+.tabs button.on { background: var(--amber); border-color: var(--amber); color: #fff; font-weight: 700; }
+
+.preview { display: block; width: 100%; aspect-ratio: 210 / 297; overflow: hidden; position: relative; padding: 0; cursor: zoom-in;
+  border: 1px solid var(--border); box-shadow: 0 2px 10px rgba(0,0,0,.1); background: #fff; border-radius: 2px; }
+.preview .poster { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px; margin: 8px 0 4px; }
+.thumbs .preview.on { outline: 3px solid var(--amber); outline-offset: 2px; }
+.thumbs .preview.bad { outline: 3px solid var(--red); outline-offset: 2px; }
+.thumbs .cap { font-size: 12px; color: var(--muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tip { margin-top: 14px; background: var(--amber-soft); border-radius: 12px; padding: 12px 14px; font-size: 14px; }
+
+.zoom { position: fixed; inset: 0; background: rgba(15, 23, 42, .78); z-index: 50; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 10px; cursor: zoom-out; }
+.zoom[hidden] { display: none; }
+.zoom p { color: #fff; margin: 0; font-size: 14px; }
+.zoom-page { position: relative; overflow: hidden; background: #fff; box-shadow: 0 10px 40px rgba(0,0,0,.4); }
+.zoom-page .poster { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+
+/* ---- The poster ---- */
+.poster { position: relative; width: 210mm; height: 297mm; background: #fff; overflow: hidden; color: #333;
+  text-align: left; font-weight: 400; letter-spacing: normal; white-space: normal; }
+.poster .box { position: absolute; left: 48mm; top: 0; width: 114mm; height: 100mm; background: #F5C83B;
+  border-radius: 0 0 9mm 9mm; }
+.poster .top { position: absolute; left: 4mm; right: 4mm; top: 12mm; text-align: center; font-family: 'Poster Price', 'Arial Black', Arial, sans-serif;
+  font-size: 46pt; line-height: 1; color: #111; white-space: nowrap; letter-spacing: 0.5mm; }
+.poster .price { position: absolute; left: 4mm; right: 4mm; top: 37mm; height: 52mm; display: flex; align-items: center; justify-content: center;
+  font-family: 'Poster Price', 'Arial Black', Arial, sans-serif; font-size: 96pt; line-height: 1; color: #111; white-space: nowrap; letter-spacing: -0.5mm; }
+.poster .price.notop { top: 18mm; height: 70mm; }
+.poster .text { position: absolute; left: 24mm; right: 22mm; top: 130mm; bottom: 22mm; overflow: hidden; }
+.poster .name { font-family: 'Poster Text', Arial, Helvetica, sans-serif; font-weight: 700; font-size: 36pt; line-height: 1.08;
+  color: #333; overflow-wrap: break-word; white-space: pre-line; }
+.poster .extra { font-family: 'Poster Text', Arial, Helvetica, sans-serif; font-size: 22pt; line-height: 1.2; color: #333;
+  margin-top: 8mm; overflow-wrap: break-word; white-space: pre-line; }
+.poster .foot { position: absolute; left: 16mm; right: 14mm; bottom: 7mm; display: flex; justify-content: space-between; gap: 6mm;
+  font-family: 'Poster Text', Arial, Helvetica, sans-serif; font-size: 9pt; color: #111; }
+.poster .foot span:last-child { text-align: right; }
+
+.print-only { display: none; }
+
+@page { size: A4 portrait; margin: 0; }
+@media print {
+  html, body { background: #fff; margin: 0; padding: 0; }
+  body > *:not(#print) { display: none !important; }
+  #print { display: block; }
+  #print .poster { break-after: page; page-break-after: always; }
+  #print .poster:last-child { break-after: auto; page-break-after: auto; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
