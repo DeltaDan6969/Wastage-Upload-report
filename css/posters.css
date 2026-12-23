@@ -52,6 +52,19 @@ main { max-width: 980px; }
   font-family: 'Poster Text', Arial, Helvetica, sans-serif; font-size: 9pt; color: #111; }
 .poster .foot span:last-child { text-align: right; }
 
+/* The grey-blue border, like the store's own posters: 15 mm all round; the inside is laid out to the same proportions. */
+.poster.framed { background: #69707F; }
+.poster.framed .inner { position: absolute; left: 15mm; top: 15mm; width: 180mm; height: 267mm; background: #fff; overflow: hidden; }
+.poster:not(.framed) .inner { position: absolute; inset: 0; }
+.poster.framed .box { left: 43mm; width: 98mm; height: 90mm; border-radius: 0 0 8mm 8mm; }
+.poster.framed .top { top: 10mm; font-size: 40pt; }
+.poster.framed .price { top: 32mm; height: 46mm; font-size: 84pt; }
+.poster.framed .price.notop { top: 15mm; height: 62mm; }
+.poster.framed .text { left: 20mm; right: 18mm; top: 120mm; bottom: 18mm; }
+.poster.framed .name { font-size: 32pt; }
+.poster.framed .extra { font-size: 20pt; margin-top: 7mm; }
+.poster.framed .foot { left: 12mm; right: 3mm; bottom: 4mm; font-size: 8pt; }
+
 .print-only { display: none; }
 
 @page { size: A4 portrait; margin: 0; }

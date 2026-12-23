@@ -93,7 +93,7 @@ function openStore(s) {
 
 // ---------- Saved on this device ----------
 const key = () => `fl_posters_${store?.id || 'x'}`;
-const blank = () => ({ price: '', name: '', extra: '', top: 'ONLY', ends: '', small: SMALL_PRINT, copies: 1 });
+const blank = () => ({ price: '', name: '', extra: '', top: 'ONLY', ends: '', small: SMALL_PRINT, copies: 1, frame: true });
 function load() {
   try { posters = JSON.parse(localStorage.getItem(key()) || '[]'); } catch { posters = []; }
   if (!Array.isArray(posters) || !posters.length) posters = [blank()];
@@ -124,7 +124,8 @@ function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.
 
 /** The poster as it prints: 210 x 297 mm. Text is shrunk to fit once it's on the page (see fit). */
 function build(p) {
-  const page = el('div', 'poster');
+  const page = el('div', 'poster' + (p.frame === false ? '' : ' framed'));
+  const inner = el('div', 'inner');
   const box = el('div', 'box');
   const top = (p.top ?? '').trim();
   if (top) box.append(el('div', 'top', top));
@@ -134,13 +135,15 @@ function build(p) {
   if ((p.extra || '').trim()) text.append(el('div', 'extra', p.extra.trim()));
   const foot = el('div', 'foot');
   foot.append(el('span', '', endsText(p.ends)), el('span', '', (p.small ?? '').trim()));
-  page.append(box, text, foot);
+  inner.append(box, text, foot);
+  page.append(inner);
   return page;
 }
 
 /** Shrinks a one-line element until it fits its width. Returns false if it still doesn't at the smallest size. */
-function shrinkLine(e, startPt, minPt) {
-  let pt = startPt;
+const cssPt = (e) => { e.style.fontSize = ''; return Math.round(parseFloat(getComputedStyle(e).fontSize) * 0.75); };
+function shrinkLine(e, minPt) {
+  let pt = cssPt(e);
   e.style.fontSize = pt + 'pt';
   while (e.scrollWidth > e.clientWidth + 1 && pt > minPt) { pt -= 2; e.style.fontSize = pt + 'pt'; }
   return e.scrollWidth <= e.clientWidth + 1;
@@ -149,10 +152,10 @@ function shrinkLine(e, startPt, minPt) {
 function fit(page) {
   const problems = [];
   const top = page.querySelector('.top'), price = page.querySelector('.price');
-  if (top && !shrinkLine(top, 46, MIN_TOP_PT)) problems.push('the words above the price are too long');
-  if (!shrinkLine(price, 96, MIN_PRICE_PT)) problems.push('the price is too long');
+  if (top && !shrinkLine(top, MIN_TOP_PT)) problems.push('the words above the price are too long');
+  if (!shrinkLine(price, MIN_PRICE_PT)) problems.push('the price is too long');
   const text = page.querySelector('.text'), name = page.querySelector('.name'), extra = page.querySelector('.extra');
-  let n = 36, x = 22;
+  let n = cssPt(name), x = extra ? cssPt(extra) : 0;
   const set = () => { name.style.fontSize = n + 'pt'; if (extra) extra.style.fontSize = x + 'pt'; };
   set();
   while ((text.scrollHeight > text.clientHeight + 1 || name.scrollWidth > name.clientWidth + 1) && n > MIN_NAME_PT) {
@@ -177,6 +180,7 @@ const fields = { fPrice: 'price', fName: 'name', fExtra: 'extra', fTop: 'top', f
 function fillForm() {
   const p = posters[current];
   for (const [id, k] of Object.entries(fields)) $(id).value = p[k] ?? '';
+  $('fFrame').checked = p.frame !== false;
   $('removeBtn').hidden = posters.length < 2;
   $('tabs').replaceChildren(...posters.map((q, i) => {
     const b = el('button', i === current ? 'on' : '', (formatPrice(q.price) || 'New') + (q.name ? ' · ' + q.name.trim().split(/\s+/).slice(0, 2).join(' ') : ''));
@@ -185,6 +189,7 @@ function fillForm() {
   }));
   $('tabs').hidden = posters.length < 2;
 }
+$('fFrame').addEventListener('change', () => { posters[current].frame = $('fFrame').checked; save(); refresh(); });
 for (const [id, k] of Object.entries(fields)) {
   $(id).addEventListener('input', () => {
     let v = $(id).value;
@@ -236,7 +241,7 @@ const ready = (q) => (q.price || '').trim() && (q.name || '').trim();
 // ---------- Buttons ----------
 $('addBtn').addEventListener('click', () => {
   const last = posters[current];
-  posters.push({ ...blank(), top: last.top ?? 'ONLY', ends: last.ends || '', small: last.small ?? SMALL_PRINT });
+  posters.push({ ...blank(), top: last.top ?? 'ONLY', ends: last.ends || '', small: last.small ?? SMALL_PRINT, frame: last.frame !== false });
   current = posters.length - 1;
   save(); fillForm(); refresh();
   $('fPrice').focus();

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Floorlight · Bus stop posters</title>
-<link rel="stylesheet" href="css/site.css?v=20261223b">
-<link rel="stylesheet" href="css/posters.css?v=20261223b">
+<link rel="stylesheet" href="css/site.css?v=20261223c">
+<link rel="stylesheet" href="css/posters.css?v=20261223c">
 </head>
 <body>
 <header class="bar">
@@ -53,6 +53,7 @@
         </div>
         <label>Small print<input type="text" id="fSmall" maxlength="90"></label>
         <label>How many copies<input type="number" id="fCopies" min="1" max="20" value="1"></label>
+        <label class="check"><input type="checkbox" id="fFrame" checked> Grey-blue border round the edge</label>
         <p class="error" id="fitError" hidden></p>
         <div class="row-buttons">
           <button type="button" class="plain" id="addBtn">+ Another poster</button>
@@ -87,6 +88,6 @@
 <!-- The pages that actually print. Built in mm, so they print at the exact size. -->
 <div id="print" class="print-only"></div>
 
-<script type="module" src="js/posters.js?v=20261223b"></script>
+<script type="module" src="js/posters.js?v=20261223c"></script>
 </body>
 </html>
