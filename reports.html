@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Floorlight · Reports</title>
+<link rel="stylesheet" href="css/site.css?v=20261223a">
+<link rel="stylesheet" href="css/reports.css?v=20261223a">
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="dot"></span>Floorlight</div>
+  <div class="who" id="who" hidden>
+    <span id="whoText"></span>
+    <button type="button" class="link" id="signOut">Sign out</button>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="signInCard" hidden>
+    <h1>Reports</h1>
+    <p class="muted">Sign in with your Floorlight login: the store's email and password, or your own if you have one.</p>
+    <form id="signInForm" autocomplete="on">
+      <label>Email<input type="email" id="email" autocomplete="username" required></label>
+      <label>Password<input type="password" id="password" autocomplete="current-password" required></label>
+      <p class="error" id="signInError" hidden></p>
+      <button type="submit" class="primary" id="signInBtn">Sign in</button>
+    </form>
+  </section>
+
+  <section class="card" id="storeCard" hidden>
+    <h1>Which store?</h1>
+    <div id="storeList" class="list"></div>
+  </section>
+
+  <section class="card" id="pickCard" hidden>
+    <a class="back" href="./">← Menu</a>
+    <h1 id="storeName">Reports</h1>
+    <p class="muted">The cleaning log and temperature checks from the Floorlight app, ready to view, print or save as a PDF
+      for inspections. A new report is ready every fortnight; you can also pick a month or your own dates.</p>
+
+    <h2>What to include</h2>
+    <div class="checks">
+      <label><input type="checkbox" id="withClean" checked> Cleaning log</label>
+      <label><input type="checkbox" id="withTemps" checked> Temperature checks</label>
+    </div>
+
+    <h2>Fortnightly reports</h2>
+    <div id="fortnights" class="report-list"></div>
+
+    <h2>By month</h2>
+    <div id="months" class="report-list"></div>
+
+    <h2>Choose dates</h2>
+    <div class="range">
+      <label>From<input type="date" id="from"></label>
+      <label>To<input type="date" id="to"></label>
+      <button type="button" class="primary" id="rangeBtn">View report</button>
+    </div>
+    <p class="error" id="pickError" hidden></p>
+  </section>
+
+  <section class="card wide" id="reportCard" hidden>
+    <div class="report-tools">
+      <button type="button" class="plain" id="backBtn">← All reports</button>
+      <button type="button" class="primary" id="printBtn">Print or save as PDF</button>
+    </div>
+    <p class="muted small tip-line">In the print box choose <b>A4</b>. To keep a copy, choose <b>Save as PDF</b> as the printer.</p>
+    <div id="report" class="report"></div>
+  </section>
+
+  <p class="foot muted small"><a href="./">Upload a wastage report</a> · <a href="promo.html">Upload the promo book</a> · <a href="sels.html">Shelf labels</a></p>
+</main>
+
+<script type="module" src="js/reports.js?v=20261223a"></script>
+</body>
+</html>

@@ -69,3 +69,10 @@ label layout: name top left, big price bottom right, a QR code bottom left with 
 - Print at A4, scale 100% / Actual size, margins None, headers and footers off.
 - Fonts: Archivo Black (price) and Arimo (name), both under the SIL Open Font License (`vendor/fonts/`).
 - QR codes are drawn as SVG by `js/barcode.js` with qrcode-generator 1.4.4 (MIT, `vendor/qrcode/`), 11 mm square, medium error correction.
+
+## Reports (`reports.html`)
+
+The cleaning log and temperature checks from the Floorlight app, for a fortnight (Monday to Sunday, a new one every
+two weeks), a month or chosen dates. Nothing to upload: the page reads them straight from Floorlight
+(`cleaning_report`, `temp_report`). "Print or save as PDF" opens the browser's print box; choose A4, or Save as PDF
+to keep a copy for inspections. Each printed report ends with a line to sign and date.
