@@ -265,6 +265,12 @@ $('zoom').addEventListener('click', () => show('zoom', false));
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') show('zoom', false); });
 window.addEventListener('resize', refresh);
 
+// Pre-printed paper (the border and yellow box already on it): remembered on this device.
+$('fPreprinted').checked = localStorage.getItem('posters.preprinted') !== 'no';
+$('fPreprinted').addEventListener('change', () => {
+  try { localStorage.setItem('posters.preprinted', $('fPreprinted').checked ? 'yes' : 'no'); } catch { /* private mode */ }
+});
+
 $('printBtn').addEventListener('click', () => {
   const list = posters.filter(ready);
   if (!list.length) return;
@@ -281,6 +287,7 @@ $('printBtn').addEventListener('click', () => {
     for (let c = 1; c < (Number(q.copies) || 1); c++) holder.append(page.cloneNode(true));
   }
   holder.style.cssText = '';
+  holder.classList.toggle('preprinted', $('fPreprinted').checked);
   if (problems.length && !confirm(`These posters don't fit and some text will be cut off: ${problems.join(', ')}. Print anyway?`)) return;
   window.print();
 });

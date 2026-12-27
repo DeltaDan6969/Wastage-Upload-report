@@ -75,4 +75,8 @@ main { max-width: 980px; }
   #print .poster { break-after: page; page-break-after: always; }
   #print .poster:last-child { break-after: auto; page-break-after: auto; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* Pre-printed paper: the border and the yellow box are on it already, so only the words print.
+     They stay in exactly the same place, so they land inside the printed shapes. */
+  #print.preprinted .poster.framed, #print.preprinted .poster .inner { background: transparent; }
+  #print.preprinted .poster .box { background: transparent; }
 }
