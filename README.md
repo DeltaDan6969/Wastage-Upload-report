@@ -56,7 +56,7 @@ open straight on it. Each tool has a "← Menu" link back.
 ## Shelf labels (`sels.html`)
 
 Make and print SELs on an A4 sheet of 24 labels (3 across, 8 down, 70 × 37.125 mm, no margins), in the store's
-label layout: name top left, big price bottom right, a QR code bottom left with the product code beside it.
+label layout: name top left, big price bottom right, a QR code or barcode bottom left with the product code beside it.
 
 - Type a name, price and how many; Enter moves to the next label. Prices are tidied ("4.5" → £4.50, "0.85" → 85p).
 - Each product is saved to Floorlight (`sel_products`, via `sel_product_save`) when you leave its row and gets a
@@ -69,6 +69,13 @@ label layout: name top left, big price bottom right, a QR code bottom left with 
 - Print at A4, scale 100% / Actual size, margins None, headers and footers off.
 - Fonts: Archivo Black (price) and Arimo (name), both under the SIL Open Font License (`vendor/fonts/`).
 - QR codes are drawn as SVG by `js/barcode.js` with qrcode-generator 1.4.4 (MIT, `vendor/qrcode/`), 11 mm square, medium error correction.
+
+- **Code on the label**: a barcode or a QR code, remembered for each kind of label on that device.
+- **Promotion labels** (switch at the top) are for the white and yellow sheets, same 24-label grid, each label 35 mm white
+  and 35 mm yellow: name, crossed-out was price, barcode number, product code, barcode and a small number on the white; promotion
+  price and "Offer ends dd.mm.yyyy" on the yellow. The yellow only shows in the preview (`.preview .sheet.promo-paper`); the print has
+  just the words. They keep their own list and start position. Product code can be typed over for the shop's own; that's kept
+  on the device only. The product's saved price is the was price, never the promotion price.
 
 ## Reports (`reports.html`)
 

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Floorlight · Shelf labels</title>
-<link rel="stylesheet" href="css/site.css?v=20261222g">
-<link rel="stylesheet" href="css/sels.css?v=20261222g">
+<link rel="stylesheet" href="css/site.css?v=20261228a">
+<link rel="stylesheet" href="css/sels.css?v=20261228a">
 </head>
 <body>
 <header class="bar">
@@ -37,16 +37,28 @@
   <section class="card" id="selCard" hidden>
     <a class="back" href="./">← Menu</a>
     <h1 id="storeName">Shelf labels</h1>
-    <p class="muted">Type a name and price for each label. They print on an A4 sheet of 24 labels (3 across, 8 down,
+    <div class="seg" id="kinds" role="group" aria-label="Kind of label">
+      <button type="button" data-kind="normal" aria-pressed="true">Normal labels</button>
+      <button type="button" data-kind="promo" aria-pressed="false">Promotion labels</button>
+    </div>
+    <p class="muted" id="promoHelp" hidden>For the white and yellow promotion sheets: A4, 24 labels (3 across, 8 down). The yellow shows
+      here so you can see how they'll look, but only the words are printed, as the yellow is already on your paper.</p>
+    <p class="muted" id="normalHelp">Type a name and price for each label. They print on an A4 sheet of 24 labels (3 across, 8 down,
       70 × 37 mm, no margins), in the same layout as the store's own labels.</p>
 
-    <div class="sel-head"><span>Product name</span><span>Price</span><span>Barcode no.</span><span>How many</span><span></span></div>
+    <div class="sel-head" id="rowHead"><span>Product name</span><span>Price</span><span>Barcode no.</span><span>How many</span><span></span></div>
     <div id="rows" class="sel-rows"></div>
     <datalist id="productNames"></datalist>
-    <p class="muted small">Each new product gets a product code when it's saved. Each label gets a QR code: leave
+    <p class="muted small">Each new product gets a product code when it's saved. Each label gets a barcode or QR code: leave
       Barcode no. blank and it holds an in-store number made from the code, or type the number from the product's own
       barcode to use that. Start typing a name to pick a product you've made before.</p>
     <button type="button" class="plain" id="addRow">+ Add another label</button>
+
+    <h2>Code on the label</h2>
+    <div class="seg" id="codeStyles" role="group" aria-label="Code on the label">
+      <button type="button" data-code="bar" aria-pressed="false">Barcode</button>
+      <button type="button" data-code="qr" aria-pressed="true">QR code</button>
+    </div>
 
     <h2>Where on the sheet to start</h2>
     <p class="muted small">Used some labels already? Tap the first empty one. Labels before it are left blank.</p>
@@ -58,6 +70,10 @@
 
     <p class="error" id="fitError" hidden></p>
     <button type="button" class="primary" id="printBtn">Print labels</button>
+    <div class="tip" id="promoTip" hidden>
+      <b>Loading the promotion sheets:</b> the labels need a <b>white</b> stripe down the left-hand edge as you read them, and yellow
+      down the right. If the words come out on the wrong colours, turn the paper round in the tray.
+    </div>
     <div class="tip">
       <b>When the print box opens:</b> paper <b>A4</b>, scale <b>100%</b> (or “Actual size”), margins <b>None</b>,
       and headers and footers <b>off</b>. Otherwise the labels won't line up with the sheet.
@@ -74,6 +90,6 @@
 <div id="print" class="print-only"></div>
 
 <script src="vendor/qrcode/qrcode.js?v=1.4.4"></script>
-<script type="module" src="js/sels.js?v=20261222g"></script>
+<script type="module" src="js/sels.js?v=20261228a"></script>
 </body>
 </html>

@@ -2,6 +2,7 @@
    each label is 70 mm x 37.125 mm. Everything on a label is sized in mm so it prints exactly. */
 @font-face { font-family: 'SEL Price'; src: url('../vendor/fonts/ArchivoBlack-latin.woff2') format('woff2'); font-display: block; }
 @font-face { font-family: 'SEL Name'; src: url('../vendor/fonts/Arimo-latin.woff2') format('woff2'); font-display: block; }
+@font-face { font-family: 'SEL Name'; font-weight: 700; src: url('../vendor/fonts/Arimo-Bold-latin.woff2') format('woff2'); font-display: block; }
 
 main { max-width: 640px; }
 
@@ -25,6 +26,24 @@ main { max-width: 640px; }
 .sel-row .x { border: 0; background: none; font-size: 22px; color: var(--muted); padding: 0; height: 40px; }
 .sel-row .x:hover { color: var(--red); }
 .sel-note { grid-column: 1 / -1; color: var(--red); font-size: 13px; margin-top: -4px; }
+
+.seg { display: flex; gap: 4px; padding: 4px; margin: 12px 0; background: #F1E8DA; border-radius: 12px; }
+.seg button { flex: 1; padding: 10px; border: 0; background: none; color: var(--muted); font-weight: 600; border-radius: 9px; }
+.seg button[aria-pressed="true"] { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.15); }
+
+/* Promotion labels have more to fill in, so each is a small card with the names on the boxes. */
+.sel-row.promo-row { grid-template-columns: repeat(4, 1fr); align-items: end; padding: 12px; border: 1px solid var(--border); border-radius: 12px; }
+.promo-row .f { margin: 0; font-size: 13px; color: var(--muted); min-width: 0; }
+.promo-row .f input { grid-area: auto; margin-top: 4px; color: var(--text); font-weight: 400; font-size: 16px; min-width: 0; }
+.promo-row .f.wide { grid-column: 1 / 5; }
+.promo-row .f.two { grid-column: span 2; }
+.promo-row { position: relative; }
+.promo-row .x, .promo-row .f + .x { position: absolute; top: 4px; right: 10px; height: 30px; }
+.promo-row .sel-info { margin-top: 0; }
+@media (max-width: 560px) {
+  .sel-row.promo-row { grid-template-columns: repeat(2, 1fr); }
+  .promo-row .f.wide { grid-column: 1 / 3; }
+}
 
 .picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; width: 180px; padding: 6px;
   border: 1px solid var(--border); border-radius: 8px; background: #fff; }
@@ -54,6 +73,28 @@ main { max-width: 640px; }
 .sel .code { position: absolute; left: 16mm; bottom: 2.6mm; font-family: 'SEL Name', Arial, Helvetica, sans-serif;
   font-size: 6.5pt; line-height: 1; color: #222; letter-spacing: 0.05mm; }
 .sel .code.alone { left: 3.8mm; }
+/* The barcode, when that's chosen instead of the QR code. */
+.sel .bars { position: absolute; left: 3.8mm; bottom: 2.4mm; fill: #000; }
+.sel .code.by-bars { left: 28mm; }
+
+/* ---- Promotion labels: 35 mm white, 35 mm yellow, copied from the store's own ----
+   The yellow is on the paper already, so it's only drawn in the preview and never sent to the printer. */
+.preview .sheet.promo-paper .sel { background: linear-gradient(90deg, #fff 35mm, #F6DF1B 35mm); }
+.preview .sheet.promo-paper .sel.blank { opacity: .45; }
+.sel.promo > div { font-family: 'SEL Name', Arial, Helvetica, sans-serif; line-height: 1; white-space: nowrap; letter-spacing: 0; }
+.sel.promo > .name { left: 4.2mm; top: 4.9mm; width: 30mm; font-size: 12pt; line-height: 1.15; white-space: normal; color: #333; }
+.sel.promo > .was { position: absolute; left: 4.2mm; bottom: 11mm; font-size: 14pt; font-weight: 700; color: #000; }
+.sel.promo > .was::after { content: ''; position: absolute; left: 0; right: 0; top: 54%; border-top: 0.3mm solid #000; }
+.sel.promo > .price { left: 51.25mm; right: auto; bottom: 13.8mm; transform: translateX(-50%); font-size: 32pt; font-weight: 700; }
+.sel.promo > .ends { position: absolute; left: 51.25mm; bottom: 3.2mm; transform: translateX(-50%); font-size: 7.5pt; color: #222; }
+.sel.promo > .ean { position: absolute; left: 4.2mm; bottom: 6.4mm; font-size: 7pt; color: #222; }
+.sel.promo > .code { left: auto; right: 36.5mm; bottom: 6.4mm; font-size: 7pt; }
+.sel.promo > .num { position: absolute; right: 37.2mm; bottom: 2.6mm; font-size: 11pt; color: #222; }
+.sel.promo > .bars { left: 6mm; bottom: 3mm; }
+/* With a QR code the numbers stack on the left to make room for it. */
+.sel.promo.with-qr > .code { left: 4.2mm; right: auto; bottom: 3.2mm; }
+.sel.promo.with-qr > .num { right: auto; left: 15.5mm; bottom: 2.7mm; font-size: 9pt; }
+.sel.promo > .qr { left: 23.7mm; bottom: 2.6mm; background: none; }
 
 .print-only { display: none; }
 
