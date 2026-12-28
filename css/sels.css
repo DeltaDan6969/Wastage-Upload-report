@@ -38,7 +38,7 @@ main { max-width: 640px; }
 .promo-row .f.wide { grid-column: 1 / 5; }
 .promo-row .f.two { grid-column: span 2; }
 .promo-row { position: relative; }
-.promo-row .x, .promo-row .f + .x { position: absolute; top: 8px; right: 12px; height: 22px; line-height: 1; }
+.promo-row .x, .promo-row .f + .x { position: absolute; grid-area: auto; top: 8px; right: 12px; height: 22px; line-height: 1; }
 .promo-row .sel-info { margin-top: 0; }
 @media (max-width: 560px) {
   .sel-row.promo-row { grid-template-columns: repeat(2, 1fr); }
